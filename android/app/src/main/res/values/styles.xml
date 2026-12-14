@@ -1,0 +1,7 @@
+<resources>
+    <style name="ShepherdTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#090F10</item>
+        <item name="android:colorAccent">#5DE5A3</item>
+        <item name="android:navigationBarColor">#090F10</item>
+    </style>
+</resources>

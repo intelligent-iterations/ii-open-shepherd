@@ -1,0 +1,32 @@
+name: ii_open_shepherd
+repository: https://github.com/intelligent-iterations/ii-open-shepherd
+issue_tracker: https://github.com/intelligent-iterations/ii-open-shepherd/issues
+description: "Open Shepherd. Independent mobile client for Herdr TUI over SSH."
+publish_to: 'none'
+license: MIT
+version: 1.0.0+17
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  dartssh2: ^4.3.0
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^22.3.3
+  shared_preferences: ^2.5.6
+  shared_preferences_platform_interface: ^2.4.2
+  timezone: ^0.11.2
+  xterm: ^4.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/mark.png
