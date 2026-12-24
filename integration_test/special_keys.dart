@@ -41,13 +41,12 @@ void specialKeyTests() {
       await t.pumpAndSettle();
     }
 
-    // The extra toggle still leaves Ctrl in full view on a phone.
+    // Ctrl is always on the bar.
     final ctrl = find.ancestor(
       of: find.text('Ctrl'),
       matching: find.byType(KeyCap),
     );
-    final scroller = find.descendant(of: bar, matching: find.byType(ListView));
-    expect(t.getRect(ctrl).right, lessThanOrEqualTo(t.getRect(scroller).right));
+    bool held() => t.widget<KeyCap>(ctrl).toggled!;
 
     /// Samples every frame until [done] and returns how far the key bar
     /// strayed from [top] on the way.
@@ -111,6 +110,42 @@ void specialKeyTests() {
     );
     expect(swapOut, lessThan(2), reason: 'key bar holds still');
 
+    // With the keyboard up, Ctrl holds for one key and then lets go.
+    term.textInput('sleep 60');
+    term.keyInput(TerminalKey.enter);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(ctrl);
+    await t.pump();
+    expect(held(), isTrue);
+    term.textInput('c');
+    await t.pump();
+    expect(held(), isFalse);
+    term.textInput("printf 'INT-%s\\n' OK");
+    term.keyInput(TerminalKey.enter);
+    await until(
+      t,
+      () => lines().any((l) => l.trim() == 'INT-OK'),
+      'Ctrl C stops a running command',
+    );
+    // From the special keys, Ctrl brings the keyboard back for its key.
+    term.textInput('echo tail');
+    await t.tap(toggle);
+    await until(t, () => !keyboardOpen(), 'special keys return');
+    await settle();
+    await t.tap(ctrl);
+    await until(t, keyboardOpen, 'Ctrl brings the keyboard back');
+    await settle();
+    expect(panel, findsNothing);
+    expect(held(), isTrue);
+    term.textInput('a');
+    term.textInput('X=1 ');
+    term.keyInput(TerminalKey.enter);
+    await until(
+      t,
+      () => lines().any((l) => l.contains('X=1 echo tail')),
+      'Ctrl A moved to the start of the line',
+    );
+
     await t.tap(find.byIcon(Icons.keyboard_hide_rounded));
     await until(t, () => !keyboardOpen(), 'keyboard closed');
     await settle();
@@ -124,5 +159,61 @@ void specialKeyTests() {
     await settle();
     expect(barTop(), closeTo(low, 1));
     expect(keyboardOpen(), isFalse);
+  });
+}
+
+/// Ctrl and a typed key reach Herdr, so its prefix runs any shortcut.
+void herdrPrefixTests() {
+  testWidgets('Ctrl B and a typed key split and zoom a real Herdr session', (
+    t,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(endpoint.pinKey, pin);
+    await t.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildRelayTheme(),
+        home: ShellPage(
+          endpoint: endpoint,
+          secret: password,
+          keyText: null,
+          herdr: true,
+          prefs: prefs,
+        ),
+      ),
+    );
+    await launchHerdrFromShell(
+      t,
+      command: 'herdr --session keys-${DateTime.now().millisecondsSinceEpoch}',
+    );
+    final term = t.widget<TerminalView>(find.byType(TerminalView)).terminal;
+    final nav = find.byType(HerdrNavigation);
+    HerdrTabs? layout() => nav.evaluate().isEmpty
+        ? null
+        : t.state<HerdrNavigationState>(nav).layout;
+    Future<void> wait(bool Function() ready, String reason) =>
+        until(t, ready, reason, timeout: const Duration(seconds: 18));
+    await wait(() => layout()?.current?.focused != null, 'session layout');
+    if (term.buffer.getText().contains('esc close')) {
+      term.keyInput(TerminalKey.escape);
+    }
+    await t.pumpAndSettle();
+    Future<void> prefix(String key) async {
+      await t.tap(find.text('Ctrl'));
+      await until(
+        t,
+        () => find.byIcon(Icons.keyboard_hide_rounded).evaluate().isNotEmpty,
+        'keyboard ready for Ctrl',
+      );
+      term.textInput('b');
+      term.textInput(key);
+    }
+
+    await prefix('v');
+    await wait(() => layout()?.current?.panes.length == 2, 'split right');
+    await prefix('z');
+    await wait(() => layout()?.current?.zoomed == true, 'zoom');
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
   });
 }

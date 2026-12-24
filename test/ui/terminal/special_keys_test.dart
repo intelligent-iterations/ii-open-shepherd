@@ -153,7 +153,7 @@ void main() {
   testWidgets('the key bar toggles the special keys and the keyboard', (
     t,
   ) async {
-    var special = 0, keyboard = 0;
+    var special = 0, keyboard = 0, control = 0;
     Future<void> bar({required bool open, required bool visible}) =>
         t.pumpWidget(
           MaterialApp(
@@ -165,11 +165,10 @@ void main() {
                   ctrl: false,
                   keyboardVisible: visible,
                   specialKeys: open,
-                  onCtrl: () {},
+                  onCtrl: () => control++,
                   onPaste: (_) {},
                   onImages: (_) {},
                   onPickImages: () {},
-                  onKey: (_) {},
                   onSpecialKeys: () => special++,
                   onToggleKeyboard: () => keyboard++,
                 ),
@@ -195,6 +194,11 @@ void main() {
     );
     await t.tap(find.byType(SpecialKeysIcon));
     expect(special, 1);
+    // Only Ctrl sits beside the toggles. The panel has every other key.
+    expect(find.byType(Scrollable), findsNothing);
+    expect(find.byType(KeyCap), findsNWidgets(4));
+    await t.tap(find.text('Ctrl'));
+    expect(control, 1);
 
     await bar(open: true, visible: false);
     expect(find.byIcon(Icons.keyboard_rounded), findsOneWidget);

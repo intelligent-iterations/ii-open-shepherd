@@ -229,6 +229,7 @@ void main() {
     mobileControlTests();
     paneTapTests();
     specialKeyTests();
+    herdrPrefixTests();
     startupTests();
     if (const bool.fromEnvironment('SSH_ALERTS_QA')) localAlertTests();
     if (const bool.fromEnvironment('SSH_CLI_QA')) cliOnlyTests();
@@ -244,6 +245,7 @@ void main() {
   }
   if (const bool.fromEnvironment('SSH_KEYS_ONLY')) {
     specialKeyTests();
+    herdrPrefixTests();
     return;
   }
   if (const bool.fromEnvironment('SSH_REOPEN_QA')) savedLoginRelaunch();
@@ -407,7 +409,9 @@ void main() {
       );
       await until(t, statusClosed, 'image status closed after photo');
       term.textInput("printf 'PTY-%s\\n' VERIFIED; stty size");
-      await t.tap(find.byIcon(Icons.keyboard_return_rounded));
+      await t.tap(find.byType(SpecialKeysIcon));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey(SpecialKey.enter)));
       await until(
         t,
         () =>
@@ -478,6 +482,7 @@ void main() {
   mobileControlTests();
   paneTapTests();
   specialKeyTests();
+  herdrPrefixTests();
 
   recoveryTests();
   testWidgets(

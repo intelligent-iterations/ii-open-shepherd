@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:xterm/xterm.dart';
 
 import '../core/paste_button.dart';
 import '../core/theme.dart';
 import 'special_keys.dart';
 
-/// Touch keys for what the iOS keyboard lacks: Esc, Tab, Ctrl, arrows and a
-/// dedicated Return, then the special keys and keyboard toggles.
+/// The bar above the keyboard: photo and paste, Ctrl, then the special keys
+/// and keyboard toggles. Every other terminal key is on the special keys panel.
 class KeyBar extends StatelessWidget {
   const KeyBar({
     super.key,
@@ -22,116 +21,68 @@ class KeyBar extends StatelessWidget {
     required this.onPaste,
     required this.onImages,
     required this.onPickImages,
-    required this.onKey,
     required this.onSpecialKeys,
     required this.onToggleKeyboard,
   });
   final double height;
   final Widget? navigation;
-  final bool ctrl, keyboardVisible;
+
+  /// Whether Ctrl is held for the next typed key.
+  final bool ctrl;
+  final bool keyboardVisible;
 
   /// Whether the special keys sit where the system keyboard would.
   final bool specialKeys;
   final VoidCallback onCtrl, onPickImages, onSpecialKeys, onToggleKeyboard;
   final ValueChanged<String?> onPaste;
   final ValueChanged<List<PastedImage>> onImages;
-  final void Function(TerminalKey key) onKey;
 
   @override
-  Widget build(BuildContext context) {
-    const labelStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        border: Border(top: BorderSide(color: context.colors.highlightMed)),
-      ),
-      child: SizedBox(
-        height: height,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.surface,
+      border: Border(top: BorderSide(color: context.colors.highlightMed)),
+    ),
+    child: SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
         child: Row(
           children: [
             if (navigation != null) SizedBox(width: 152, child: navigation!),
-            Expanded(
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                children: [
-                  KeyCap(
-                    semanticLabel: 'Escape',
-                    onPressed: () => onKey(TerminalKey.escape),
-                    child: const Text('Esc', style: labelStyle),
-                  ),
-                  KeyCap(
-                    semanticLabel: 'Tab',
-                    onPressed: () => onKey(TerminalKey.tab),
-                    child: const Text('Tab', style: labelStyle),
-                  ),
-                  KeyCap(
-                    semanticLabel: 'Control',
-                    toggled: ctrl,
-                    onPressed: onCtrl,
-                    child: const Text('Ctrl', style: labelStyle),
-                  ),
-                  const SizedBox(width: 8),
-                  for (final (icon, label, key) in const [
-                    (
-                      Icons.keyboard_arrow_left_rounded,
-                      'Left arrow',
-                      TerminalKey.arrowLeft,
-                    ),
-                    (
-                      Icons.keyboard_arrow_down_rounded,
-                      'Down arrow',
-                      TerminalKey.arrowDown,
-                    ),
-                    (
-                      Icons.keyboard_arrow_up_rounded,
-                      'Up arrow',
-                      TerminalKey.arrowUp,
-                    ),
-                    (
-                      Icons.keyboard_arrow_right_rounded,
-                      'Right arrow',
-                      TerminalKey.arrowRight,
-                    ),
-                  ])
-                    KeyCap(
-                      semanticLabel: label,
-                      repeat: true,
-                      onPressed: () => onKey(key),
-                      child: Icon(icon, size: 26),
-                    ),
-                ],
-              ),
-            ),
-            Container(
-              width: 1,
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              color: context.colors.highlightMed,
-            ),
             KeyCap(
               semanticLabel: 'Insert image',
+              quiet: true,
               onPressed: onPickImages,
-              child: const Icon(Icons.add_photo_alternate_rounded, size: 22),
+              child: const Icon(Icons.add_photo_alternate_outlined, size: 22),
             ),
-            // An icon keeps Ctrl in view on a standard-width phone.
             PasteButton(onText: onPaste, onImages: onImages, compact: true),
-            KeyCap(
-              semanticLabel: 'Return',
-              primary: true,
-              minWidth: 50,
-              onPressed: () => onKey(TerminalKey.enter),
-              child: const Icon(Icons.keyboard_return_rounded, size: 22),
+            Expanded(
+              child: Center(
+                child: KeyCap(
+                  semanticLabel: 'Control',
+                  toggled: ctrl,
+                  minWidth: 72,
+                  onPressed: onCtrl,
+                  child: const Text(
+                    'Ctrl',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
             ),
             KeyCap(
               semanticLabel: 'Special keys',
               toggled: specialKeys,
+              tinted: true,
               quiet: !specialKeys,
-              minWidth: 34,
-              padding: 6,
               onPressed: onSpecialKeys,
               child: SpecialKeysIcon(
                 cutout: specialKeys
-                    ? context.colors.accent
+                    ? Color.alphaBlend(
+                        context.colors.accent.withValues(alpha: 0.18),
+                        context.colors.surface,
+                      )
                     : context.colors.surface,
               ),
             ),
@@ -140,8 +91,6 @@ class KeyBar extends StatelessWidget {
                   ? 'Hide keyboard'
                   : 'Show keyboard',
               quiet: true,
-              minWidth: 34,
-              padding: 6,
               onPressed: onToggleKeyboard,
               child: Icon(
                 keyboardVisible
@@ -153,8 +102,8 @@ class KeyBar extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class KeyCap extends StatefulWidget {
@@ -165,6 +114,7 @@ class KeyCap extends StatefulWidget {
     required this.child,
     this.toggled,
     this.primary = false,
+    this.tinted = false,
     this.quiet = false,
     this.repeat = false,
     this.minWidth = 42,
@@ -177,6 +127,9 @@ class KeyCap extends StatefulWidget {
   /// Non-null for modifier keys; announced as a toggle.
   final bool? toggled;
   final bool primary, quiet;
+
+  /// Shows [toggled] as a tint, for a view that is open and not a held key.
+  final bool tinted;
 
   /// Holding the key repeats it, like a hardware arrow key.
   final bool repeat;
@@ -222,11 +175,12 @@ class _KeyCapState extends State<KeyCap> {
 
   @override
   Widget build(BuildContext context) {
-    final on = widget.toggled == true;
+    final on = widget.toggled == true && !widget.tinted;
+    final primary = widget.primary || (widget.toggled == true && widget.tinted);
     final held = repeater != null;
     final background = on
         ? context.colors.accent
-        : widget.primary
+        : primary
         ? context.colors.accent.withValues(alpha: 0.18)
         : widget.quiet
         ? Colors.transparent
@@ -235,7 +189,7 @@ class _KeyCapState extends State<KeyCap> {
         : context.colors.overlay;
     final foreground = on
         ? context.colors.base
-        : widget.primary
+        : primary
         ? context.colors.accent
         : widget.quiet
         ? context.colors.subtle

@@ -70,7 +70,7 @@ For the focused controls test, set `SSH_CONTROLS_ONLY` to true. It creates a ded
 
 Set `SSH_TAPS_ONLY` to true for the focused tap test. It splits a dedicated Herdr session into two panes and draws a generic framed input. A tap on a pane must focus it, a tap on the input must also open the keyboard, and while typing only a tap on an input may move the focus.
 
-Set `SSH_KEYS_ONLY` to true for the focused special keys test. In a plain shell, the special keys must take the keyboard's place and give it back without moving the key bar, and their keys must edit and recall a command.
+Set `SSH_KEYS_ONLY` to true for the focused special keys test. In a plain shell, the special keys must take the keyboard's place and give it back without moving the key bar, and their keys must edit and recall a command. Ctrl on the bar must interrupt a program and reach Herdr's prefix.
 
 ## Editing the Herdr helper
 

@@ -497,8 +497,10 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
     child: buildShell(context, widget.endpoint, widget.prefs),
   );
 
-  void toggleControl() {
+  /// Holds Ctrl for the next typed key, bringing the keyboard back to type it.
+  void toggleControl(bool keyboardOpen) {
     resetKeyboard();
     setState(() => ctrl = !ctrl);
+    if (ctrl && !keyboardOpen) toggleKeyboard(false);
   }
 }

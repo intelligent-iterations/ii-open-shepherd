@@ -268,11 +268,7 @@ extension _ShellView on _ShellPageState {
                   onPaste: paste,
                   onImages: pasteImages,
                   onPickImages: () => pickImages(keyboardVisible),
-                  onCtrl: toggleControl,
-                  onKey: (key) {
-                    resetKeyboard();
-                    terminal.keyInput(key);
-                  },
+                  onCtrl: () => toggleControl(keyboardVisible),
                   onSpecialKeys: () => toggleSpecialKeys(keyboardVisible),
                   onToggleKeyboard: () => toggleKeyboard(keyboardVisible),
                 ),

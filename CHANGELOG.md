@@ -1,5 +1,9 @@
 # Changes
 
+## 1.2.1
+
+- The terminal keyboard bar is five buttons that stay put: photo, paste, Ctrl, special keys and keyboard. Tap Ctrl, then type a key, such as B for Herdr's prefix.
+
 ## 1.2.0
 
 - The Agents list keeps agents after they finish. Agents that need input or are working come first, then **Recently finished**, newest first. A dot marks finished work you haven't opened. Agents that haven't finished anything are under **Idle**, one tap away. Each row shows its tab name, or the pane's name if you gave it one, so agents of the same kind are easy to tell apart.
