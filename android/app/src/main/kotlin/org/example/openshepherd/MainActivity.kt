@@ -1,6 +1,7 @@
 package org.example.openshepherd
 
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
@@ -16,7 +17,9 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val keyPicker = 617
+    private val photoPicker = 618
     private var pending: MethodChannel.Result? = null
+    private var pendingPhotos: MethodChannel.Result? = null
     private val reads = Executors.newSingleThreadExecutor()
     private var nearby: NearbyServers? = null
     private var changes: NetworkChanges? = null
@@ -37,6 +40,30 @@ class MainActivity : FlutterActivity() {
         changes = NetworkChanges(getSystemService(ConnectivityManager::class.java))
         EventChannel(messenger, "relay/sshHosts").setStreamHandler(nearby)
         EventChannel(messenger, "relay/networkChanges").setStreamHandler(changes)
+        MethodChannel(messenger, "relay/clipboardImages").setMethodCallHandler { call, result ->
+            if (call.method != "read") return@setMethodCallHandler result.notImplemented()
+            val clip = getSystemService(ClipboardManager::class.java)?.primaryClip
+            val uris = (0 until (clip?.itemCount ?: 0)).mapNotNull { clip?.getItemAt(it)?.uri }
+                .filter { it.scheme == "content" && contentResolver.getType(it)?.startsWith("image/") == true }
+                .take(PastedImages.MAX)
+            if (uris.isEmpty()) return@setMethodCallHandler result.success(null)
+            readImages(uris, result)
+        }
+        MethodChannel(messenger, "relay/photoPicker").setMethodCallHandler { call, result ->
+            when {
+                call.method != "open" -> result.notImplemented()
+                pendingPhotos != null -> result.error("busy", "The photo picker is open.", null)
+                else -> {
+                    pendingPhotos = result
+                    try {
+                        startActivityForResult(PastedImages.pickIntent(), photoPicker)
+                    } catch (_: Exception) {
+                        pendingPhotos = null
+                        result.error("unavailable", "Cannot open the photo picker.", null)
+                    }
+                }
+            }
+        }
         MethodChannel(messenger, "relay/keyPicker").setMethodCallHandler { call, result ->
             when {
                 call.method != "open" -> result.notImplemented()
@@ -53,6 +80,13 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun readImages(uris: List<Uri>, result: MethodChannel.Result) {
+        reads.execute {
+            val images = uris.mapNotNull { runCatching { PastedImages.read(contentResolver, it) }.getOrNull() }
+            runOnUiThread { result.success(images) }
         }
     }
 
@@ -76,6 +110,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == photoPicker) {
+            val completion = pendingPhotos ?: return
+            pendingPhotos = null
+            val uris = if (resultCode == Activity.RESULT_OK) PastedImages.picked(data) else emptyList()
+            return if (uris.isEmpty()) completion.success(null) else readImages(uris, completion)
+        }
         if (requestCode != keyPicker) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -103,6 +143,8 @@ class MainActivity : FlutterActivity() {
         changes?.onCancel(null)
         pending?.success(null)
         pending = null
+        pendingPhotos?.success(null)
+        pendingPhotos = null
         reads.shutdownNow()
         super.cleanUpFlutterEngine(engine)
     }

@@ -1,87 +1,46 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:xterm/xterm.dart';
 
-/// Obsidian surfaces, emerald actions and cyan live indicators.
-abstract final class Obsidian {
-  static const base = Color(0xFF080F11);
-  static const surface = Color(0xFF101B1F);
-  static const overlay = Color(0xFF17272B);
-  static const muted = Color(0xFF8FA4AA);
-  static const subtle = Color(0xFFABC2C6);
-  static const text = Color(0xFFEDFBFA);
-  static const love = Color(0xFFFF8496);
-  static const gold = Color(0xFFFFD382);
-  static const rose = Color(0xFF58DEF4);
-  static const pine = Color(0xFF40DB9F);
-  static const foam = Color(0xFF5EDDF0);
-  static const iris = Color(0xFF4BE5AD);
-  static const highlightLow = Color(0xFF0D191B);
-  static const highlightMed = Color(0xFF264144);
-  static const highlightHigh = Color(0xFF416062);
-}
+import 'palettes.dart';
+import 'shepherd_colors.dart';
+
+export 'palettes.dart';
+export 'shepherd_colors.dart';
 
 /// Monospace stack available on iOS without bundling fonts.
 const monoFamily = 'Menlo';
 const monoFallback = ['Courier', 'monospace'];
 
-/// Keep a visible glyph under the terminal cursor.
-const shepherdTerminal = TerminalTheme(
-  cursor: Color(0x5558DEF4),
-  selection: Color(0x664BE5AD),
-  foreground: Obsidian.text,
-  background: Obsidian.base,
-  black: Obsidian.overlay,
-  red: Obsidian.love,
-  green: Obsidian.pine,
-  yellow: Obsidian.gold,
-  blue: Color(0xff79b8ff),
-  magenta: Color(0xffd8a6ff),
-  cyan: Obsidian.rose,
-  white: Obsidian.text,
-  brightBlack: Obsidian.muted,
-  brightRed: Obsidian.love,
-  brightGreen: Obsidian.pine,
-  brightYellow: Obsidian.gold,
-  brightBlue: Obsidian.foam,
-  brightMagenta: Color(0xffedcaff),
-  brightCyan: Obsidian.rose,
-  brightWhite: Obsidian.text,
-  searchHitBackground: Color(0x80FFD382),
-  searchHitBackgroundCurrent: Color(0xB358DEF4),
-  searchHitForeground: Obsidian.base,
-);
-
-ThemeData buildRelayTheme() {
-  const scheme = ColorScheme(
-    brightness: Brightness.dark,
-    primary: Obsidian.iris,
-    onPrimary: Obsidian.base,
-    primaryContainer: Obsidian.overlay,
-    onPrimaryContainer: Obsidian.iris,
-    secondary: Obsidian.rose,
-    onSecondary: Obsidian.base,
-    secondaryContainer: Obsidian.overlay,
-    onSecondaryContainer: Obsidian.text,
-    tertiary: Obsidian.foam,
-    onTertiary: Obsidian.base,
-    error: Obsidian.love,
-    onError: Obsidian.base,
-    errorContainer: Color(0xFF42232B),
-    onErrorContainer: Obsidian.love,
-    surface: Obsidian.base,
-    onSurface: Obsidian.text,
-    onSurfaceVariant: Obsidian.subtle,
-    surfaceContainerLowest: Obsidian.base,
-    surfaceContainerLow: Obsidian.highlightLow,
-    surfaceContainer: Obsidian.surface,
-    surfaceContainerHigh: Obsidian.overlay,
-    surfaceContainerHighest: Obsidian.highlightMed,
-    outline: Obsidian.highlightHigh,
-    outlineVariant: Obsidian.highlightMed,
-    inverseSurface: Obsidian.text,
-    onInverseSurface: Obsidian.base,
-    inversePrimary: Obsidian.pine,
+ThemeData buildRelayTheme([ShepherdTheme theme = ShepherdTheme.rosePine]) {
+  final colors = ShepherdColors(theme);
+  final scheme = ColorScheme(
+    brightness: colors.brightness,
+    primary: colors.accent,
+    onPrimary: colors.base,
+    primaryContainer: colors.overlay,
+    onPrimaryContainer: colors.accent,
+    secondary: colors.live,
+    onSecondary: colors.base,
+    secondaryContainer: colors.overlay,
+    onSecondaryContainer: colors.text,
+    tertiary: colors.warning,
+    onTertiary: colors.base,
+    error: colors.error,
+    onError: colors.base,
+    errorContainer: Color.lerp(colors.base, colors.error, 0.12)!,
+    onErrorContainer: colors.error,
+    surface: colors.base,
+    onSurface: colors.text,
+    onSurfaceVariant: colors.subtle,
+    surfaceContainerLowest: colors.base,
+    surfaceContainerLow: colors.highlightLow,
+    surfaceContainer: colors.surface,
+    surfaceContainerHigh: colors.overlay,
+    surfaceContainerHighest: colors.highlightMed,
+    outline: colors.highlightHigh,
+    outlineVariant: colors.highlightMed,
+    inverseSurface: colors.text,
+    onInverseSurface: colors.base,
+    inversePrimary: colors.base,
     shadow: Colors.black,
     scrim: Colors.black,
     surfaceTint: Colors.transparent,
@@ -89,12 +48,13 @@ ThemeData buildRelayTheme() {
 
   final base = ThemeData(
     colorScheme: scheme,
-    brightness: Brightness.dark,
+    extensions: [colors],
+    brightness: colors.brightness,
     useMaterial3: true,
   );
   final text = base.textTheme.apply(
-    bodyColor: Obsidian.text,
-    displayColor: Obsidian.text,
+    bodyColor: colors.text,
+    displayColor: colors.text,
   );
   final radius = BorderRadius.circular(14);
   OutlineInputBorder outline(Color color, [double width = 1]) =>
@@ -104,53 +64,53 @@ ThemeData buildRelayTheme() {
       );
 
   return base.copyWith(
-    scaffoldBackgroundColor: Obsidian.base,
-    canvasColor: Obsidian.base,
+    scaffoldBackgroundColor: colors.base,
+    canvasColor: colors.base,
     textTheme: text,
-    iconTheme: const IconThemeData(color: Obsidian.subtle),
-    appBarTheme: const AppBarThemeData(
-      backgroundColor: Obsidian.surface,
-      foregroundColor: Obsidian.text,
+    iconTheme: IconThemeData(color: colors.subtle),
+    appBarTheme: AppBarThemeData(
+      backgroundColor: colors.surface,
+      foregroundColor: colors.text,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      systemOverlayStyle: colors.systemStyle,
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: Obsidian.surface,
+      fillColor: colors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      labelStyle: const TextStyle(color: Obsidian.subtle, fontSize: 16),
+      labelStyle: TextStyle(color: colors.subtle, fontSize: 16),
       floatingLabelStyle: WidgetStateTextStyle.resolveWith(
         (states) => TextStyle(
           color: states.contains(WidgetState.error)
-              ? Obsidian.love
+              ? colors.error
               : states.contains(WidgetState.focused)
-              ? Obsidian.iris
-              : Obsidian.subtle,
+              ? colors.accent
+              : colors.subtle,
         ),
       ),
-      hintStyle: const TextStyle(color: Obsidian.muted, fontSize: 16),
-      errorStyle: const TextStyle(color: Obsidian.love, fontSize: 13),
-      suffixIconColor: Obsidian.subtle,
-      border: outline(Obsidian.highlightMed),
-      enabledBorder: outline(Obsidian.highlightMed),
-      focusedBorder: outline(Obsidian.iris, 1.6),
-      errorBorder: outline(Obsidian.love),
-      focusedErrorBorder: outline(Obsidian.love, 1.6),
-      disabledBorder: outline(Obsidian.highlightLow),
+      hintStyle: TextStyle(color: colors.muted, fontSize: 16),
+      errorStyle: TextStyle(color: colors.error, fontSize: 13),
+      suffixIconColor: colors.subtle,
+      border: outline(colors.highlightMed),
+      enabledBorder: outline(colors.highlightMed),
+      focusedBorder: outline(colors.accent, 1.6),
+      errorBorder: outline(colors.error),
+      focusedErrorBorder: outline(colors.error, 1.6),
+      disabledBorder: outline(colors.highlightLow),
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: Obsidian.iris,
-      selectionColor: Obsidian.iris.withValues(alpha: 0.35),
-      selectionHandleColor: Obsidian.iris,
+      cursorColor: colors.accent,
+      selectionColor: colors.accent.withValues(alpha: 0.35),
+      selectionHandleColor: colors.accent,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Obsidian.iris,
-        foregroundColor: Obsidian.base,
-        disabledBackgroundColor: Obsidian.highlightMed,
-        disabledForegroundColor: Obsidian.subtle,
+        backgroundColor: colors.accent,
+        foregroundColor: colors.base,
+        disabledBackgroundColor: colors.highlightMed,
+        disabledForegroundColor: colors.subtle,
         minimumSize: const Size(64, 52),
         shape: RoundedRectangleBorder(borderRadius: radius),
         textStyle: const TextStyle(
@@ -162,7 +122,7 @@ ThemeData buildRelayTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: Obsidian.iris,
+        foregroundColor: colors.accent,
         minimumSize: const Size(44, 44),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -170,8 +130,8 @@ ThemeData buildRelayTheme() {
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        foregroundColor: Obsidian.text,
-        disabledForegroundColor: Obsidian.muted,
+        foregroundColor: colors.text,
+        disabledForegroundColor: colors.muted,
         minimumSize: const Size(44, 44),
       ),
     ),
@@ -180,17 +140,14 @@ ThemeData buildRelayTheme() {
         minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? Obsidian.iris.withValues(alpha: 0.18)
-              : Obsidian.surface,
+              ? colors.accent.withValues(alpha: 0.18)
+              : colors.surface,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? Obsidian.iris
-              : Obsidian.subtle,
+          (s) =>
+              s.contains(WidgetState.selected) ? colors.accent : colors.subtle,
         ),
-        side: const WidgetStatePropertyAll(
-          BorderSide(color: Obsidian.highlightMed),
-        ),
+        side: WidgetStatePropertyAll(BorderSide(color: colors.highlightMed)),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: radius),
         ),
@@ -200,35 +157,35 @@ ThemeData buildRelayTheme() {
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Obsidian.surface,
+      backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: Obsidian.highlightMed),
+        side: BorderSide(color: colors.highlightMed),
       ),
       titleTextStyle: text.titleLarge?.copyWith(
         fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
       ),
       contentTextStyle: text.bodyLarge?.copyWith(
-        color: Obsidian.subtle,
+        color: colors.subtle,
         height: 1.4,
       ),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: Obsidian.iris,
-      linearTrackColor: Obsidian.highlightLow,
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: colors.accent,
+      linearTrackColor: colors.highlightLow,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: Obsidian.overlay,
+        color: colors.overlay,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Obsidian.highlightMed),
+        border: Border.all(color: colors.highlightMed),
       ),
-      textStyle: const TextStyle(color: Obsidian.text, fontSize: 13),
+      textStyle: TextStyle(color: colors.text, fontSize: 13),
     ),
-    dividerTheme: const DividerThemeData(
-      color: Obsidian.highlightMed,
+    dividerTheme: DividerThemeData(
+      color: colors.highlightMed,
       thickness: 1,
       space: 1,
     ),

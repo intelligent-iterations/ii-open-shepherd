@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 
+part 'herdr_agents.dart';
 part 'herdr_controls.dart';
 part 'herdr_models.dart';
 part 'herdr_picker.dart';
@@ -185,7 +186,7 @@ class HerdrNavigationState extends State<HerdrNavigation>
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      backgroundColor: Obsidian.surface,
+      backgroundColor: context.colors.surface,
       builder: (sheet) => StatefulBuilder(
         builder: (context, redraw) {
           return FutureBuilder<HerdrTabs?>(
@@ -276,7 +277,7 @@ class HerdrNavigationState extends State<HerdrNavigation>
                     Icon(
                       tab?.rollup.icon ?? Icons.tab_rounded,
                       size: 18,
-                      color: tab?.color ?? Obsidian.iris,
+                      color: tab?.color(context) ?? context.colors.accent,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -288,10 +289,10 @@ class HerdrNavigationState extends State<HerdrNavigation>
                             tab?.label ?? 'Herdr tabs',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 15,
-                              color: Obsidian.text,
+                              color: context.colors.text,
                             ),
                           ),
                           if (tab != null)
@@ -307,15 +308,18 @@ class HerdrNavigationState extends State<HerdrNavigation>
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: tab.color),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: tab.color(context),
+                              ),
                             ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.expand_more_rounded,
                       size: 18,
-                      color: Obsidian.subtle,
+                      color: context.colors.subtle,
                     ),
                   ],
                 ),
@@ -325,16 +329,16 @@ class HerdrNavigationState extends State<HerdrNavigation>
         ),
         if (layout case final info?)
           IconButton(
-            tooltip: 'View active agents',
+            tooltip: 'View agents',
             onPressed: changing ? null : () => browse(agents: true),
             icon: Badge.count(
               count: info.activeAgents,
               isLabelVisible: info.activeAgents > 0,
               backgroundColor:
                   info.agents.any((a) => a.agent.state == 'blocked')
-                  ? Obsidian.gold
-                  : Obsidian.foam,
-              textColor: Obsidian.base,
+                  ? context.colors.warning
+                  : context.colors.live,
+              textColor: context.colors.base,
               child: const Icon(Icons.smart_toy_outlined),
             ),
           ),

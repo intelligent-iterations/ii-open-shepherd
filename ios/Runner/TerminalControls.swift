@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import Network
+import UniformTypeIdentifiers
 
 /// A path change is a hint to probe SSH, not proof that a live socket was lost.
 final class TerminalNetworkChanges: NSObject, FlutterStreamHandler {
@@ -87,30 +88,59 @@ final class SSHBrowser: NSObject, FlutterStreamHandler, NetServiceBrowserDelegat
 final class TerminalPasteFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
   init(_ messenger: FlutterBinaryMessenger) { self.messenger = messenger }
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
   func create(withFrame frame: CGRect, viewIdentifier id: Int64, arguments args: Any?) -> FlutterPlatformView {
-    TerminalPasteTarget(frame, id: id, messenger: messenger)
+    let colors = args as? [String: NSNumber]
+    let images = (args as? [String: Any])?["images"] as? Bool ?? false
+    let compact = (args as? [String: Any])?["compact"] as? Bool ?? false
+    func color(_ key: String, fallback: UIColor) -> UIColor {
+      guard let rgb = colors?[key]?.uint32Value else { return fallback }
+      return UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
+                     green: CGFloat((rgb >> 8) & 255) / 255,
+                     blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    }
+    return TerminalPasteTarget(frame, id: id, messenger: messenger,
+                               foreground: color("foreground", fallback: .label),
+                               background: color("background", fallback: .secondarySystemBackground),
+                               images: images, compact: compact)
   }
 }
 
 final class TerminalPasteTarget: UIView, FlutterPlatformView {
   private let channel: FlutterMethodChannel
-  init(_ frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger) {
+  private let images: Bool
+  init(_ frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger,
+       foreground: UIColor, background: UIColor, images: Bool, compact: Bool) {
     channel = FlutterMethodChannel(name: "relay/paste/\(id)", binaryMessenger: messenger)
+    self.images = images
     super.init(frame: frame)
-    pasteConfiguration = UIPasteConfiguration(forAccepting: NSString.self)
+    let accepted = UIPasteConfiguration(forAccepting: NSString.self)
+    // The terminal sends a copied image to the server. Address fields take text only.
+    if images { accepted.addTypeIdentifiers(forAccepting: UIImage.self) }
+    pasteConfiguration = accepted
     let button: UIView
     if #available(iOS 16.0, *) {
       let config = UIPasteControl.Configuration()
-      config.displayMode = .iconAndLabel
+      config.displayMode = compact ? .iconOnly : .iconAndLabel
       config.cornerStyle = .capsule
-      config.baseForegroundColor = UIColor(red: 0.91, green: 0.88, blue: 0.98, alpha: 1)
-      config.baseBackgroundColor = UIColor(red: 0.15, green: 0.14, blue: 0.23, alpha: 1)
+      config.baseForegroundColor = foreground
+      config.baseBackgroundColor = background
       let control = UIPasteControl(configuration: config)
       control.target = self
       button = control
     } else {
       let control = UIButton(type: .system)
-      control.setTitle("Paste", for: .normal)
+      if compact {
+        control.setImage(UIImage(systemName: "doc.on.clipboard"), for: .normal)
+        control.tintColor = foreground
+        control.accessibilityLabel = "Paste"
+      } else {
+        control.setTitle("Paste", for: .normal)
+        control.setTitleColor(foreground, for: .normal)
+      }
       control.addTarget(self, action: #selector(legacyPaste), for: .touchUpInside)
       button = control
     }
@@ -124,10 +154,19 @@ final class TerminalPasteTarget: UIView, FlutterPlatformView {
   func view() -> UIView { self }
 
   @objc private func legacyPaste() {
+    if images && UIPasteboard.general.hasImages {
+      return paste(itemProviders: UIPasteboard.general.itemProviders)
+    }
     channel.invokeMethod("text", arguments: UIPasteboard.general.string)
   }
 
   override func paste(itemProviders: [NSItemProvider]) {
+    let pictures = itemProviders.filter { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
+    if images && !pictures.isEmpty {
+      return PastedImages.load(Array(pictures.prefix(4))) { [weak self] items in
+        self?.channel.invokeMethod("images", arguments: items)
+      }
+    }
     let accepted = itemProviders.filter { $0.canLoadObject(ofClass: NSString.self) }
     let group = DispatchGroup()
     var parts = Array(repeating: "", count: accepted.count)
@@ -158,7 +197,6 @@ final class TerminalKeyboard: UITextView, UITextViewDelegate {
     super.init(frame: CGRect(x: 0, y: 0, width: 2, height: 2), textContainer: nil)
     delegate = self
     keyboardType = .default
-    keyboardAppearance = .dark
     autocorrectionType = .no
     autocapitalizationType = .none
     smartQuotesType = .no
@@ -172,11 +210,14 @@ final class TerminalKeyboard: UITextView, UITextViewDelegate {
     isAccessibilityElement = false
     accessibilityIdentifier = "relayTerminalKeyboard"
     channel.setMethodCallHandler { [weak self] call, result in
-      guard let self, let owner = call.arguments as? String else { result(false); return }
+      let options = call.arguments as? [String: Any]
+      guard let self, let owner = (call.arguments as? String) ?? (options?["owner"] as? String)
+      else { result(false); return }
       if call.method == "show" {
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
           .flatMap({ $0.windows }).first(where: { $0.isKeyWindow && $0.rootViewController is FlutterViewController })
         else { result(false); return }
+        self.keyboardAppearance = options?["light"] as? Bool == true ? .light : .dark
         if self.session != owner { self.resetContext() }
         self.session = owner
         if self.window !== window {

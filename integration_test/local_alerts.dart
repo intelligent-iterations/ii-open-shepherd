@@ -196,17 +196,29 @@ void localAlertTests() {
       () => find.text('Elsewhere').evaluate().isNotEmpty,
       'selected a different tab before completion',
     );
-    await t.tap(find.byTooltip('View active agents'));
+    // The newest finished agent carries the unread dot until it is viewed.
+    Finder section(String title) => find.descendant(
+      of: find.byKey(ValueKey('agents:$title')),
+      matching: find.text('1'),
+    );
+    await t.tap(find.byTooltip('View agents'));
     await until(
       t,
-      () => find.text('1 Working').evaluate().isNotEmpty,
-      'picker counts the working agent on the other tab',
+      () => section('Working').evaluate().isNotEmpty,
+      'picker lists the working agent on the other tab',
     );
     if (!const bool.fromEnvironment('SSH_TAP_QA')) {
       await until(
         t,
-        () => find.text('1 Done').evaluate().isNotEmpty,
-        'open picker changed from working to unseen done',
+        () =>
+            section('Recently finished').evaluate().isNotEmpty &&
+            find
+                .byWidgetPredicate(
+                  (w) => w is Icon && w.semanticLabel == 'Finished, new',
+                )
+                .evaluate()
+                .isNotEmpty,
+        'open picker moved the agent to recently finished, marked unseen',
       );
       for (var i = 0; i < 24 && await delivered() == 0; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 500));

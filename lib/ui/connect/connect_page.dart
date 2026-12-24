@@ -15,13 +15,16 @@ import '../core/theme.dart';
 import '../demo/demo_page.dart';
 import '../terminal/shell_page.dart';
 import 'host_picker.dart';
+import 'theme_page.dart';
 
 part 'connect_widgets.dart';
 part 'connection_form.dart';
 part 'saved_connections.dart';
 
 class ConnectPage extends StatefulWidget {
-  const ConnectPage({super.key});
+  const ConnectPage({super.key, required this.onThemeChanged});
+  final ValueChanged<ShepherdTheme> onThemeChanged;
+
   @override
   State<ConnectPage> createState() => _ConnectPageState();
 }
@@ -127,6 +130,9 @@ class _ConnectPageState extends State<ConnectPage> {
     try {
       final store = await SharedPreferences.getInstance();
       if (!mounted) return;
+      widget.onThemeChanged(
+        ShepherdTheme.fromId(store.get(ShepherdTheme.preferenceKey)),
+      );
       setState(() {
         prefs = store;
         host.text = store.getString('host') ?? '';

@@ -113,9 +113,9 @@ class _PaneReaderState extends State<_PaneReader> {
               ),
               if (loading) const LinearProgressIndicator(),
               if (failed)
-                const Text(
+                Text(
                   'Could not refresh this pane.',
-                  style: TextStyle(color: Obsidian.love),
+                  style: TextStyle(color: context.colors.error),
                 ),
               Expanded(
                 child: visible.isEmpty
@@ -144,11 +144,11 @@ class _PaneReaderState extends State<_PaneReader> {
                             itemCount: visible.length,
                             itemBuilder: (_, i) => Text(
                               visible[i],
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: monoFamily,
                                 fontSize: 14,
                                 height: 1.45,
-                                color: Obsidian.text,
+                                color: context.colors.text,
                               ),
                             ),
                           ),

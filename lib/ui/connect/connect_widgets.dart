@@ -11,8 +11,8 @@ class _SectionLabel extends StatelessWidget {
         header: true,
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
-            color: Obsidian.subtle,
+          style: TextStyle(
+            color: context.colors.subtle,
             fontSize: 13,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.8,
@@ -35,13 +35,13 @@ class _KeyPicker extends StatelessWidget {
       label: chosen ? 'Private key $name. Choose another file' : null,
       excludeSemantics: chosen,
       child: Material(
-        color: Obsidian.surface,
+        color: context.colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
             color: chosen
-                ? Obsidian.foam.withValues(alpha: 0.45)
-                : Obsidian.highlightMed,
+                ? context.colors.live.withValues(alpha: 0.45)
+                : context.colors.highlightMed,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -55,7 +55,7 @@ class _KeyPicker extends StatelessWidget {
                 children: [
                   Icon(
                     chosen ? Icons.check_circle_rounded : Icons.key_rounded,
-                    color: chosen ? Obsidian.foam : Obsidian.iris,
+                    color: chosen ? context.colors.live : context.colors.accent,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -76,11 +76,11 @@ class _KeyPicker extends StatelessWidget {
                         ),
                         if (!chosen) ...[
                           const SizedBox(height: 2),
-                          const Text(
+                          Text(
                             'OpenSSH or PEM, under 64 KB',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Obsidian.subtle,
+                              color: context.colors.subtle,
                             ),
                           ),
                         ],
@@ -89,16 +89,16 @@ class _KeyPicker extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   chosen
-                      ? const Text(
+                      ? Text(
                           'Change',
                           style: TextStyle(
-                            color: Obsidian.iris,
+                            color: context.colors.accent,
                             fontWeight: FontWeight.w600,
                           ),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.folder_open_rounded,
-                          color: Obsidian.subtle,
+                          color: context.colors.subtle,
                         ),
                 ],
               ),
@@ -120,18 +120,20 @@ class _ErrorBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: Obsidian.love.withValues(alpha: 0.10),
+          color: context.colors.error.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Obsidian.love.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: context.colors.error.withValues(alpha: 0.4),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 1),
               child: Icon(
                 Icons.error_outline_rounded,
-                color: Obsidian.love,
+                color: context.colors.error,
                 size: 20,
               ),
             ),
@@ -139,8 +141,8 @@ class _ErrorBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Obsidian.text,
+                style: TextStyle(
+                  color: context.colors.text,
                   fontSize: 15,
                   height: 1.35,
                 ),

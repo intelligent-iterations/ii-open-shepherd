@@ -181,7 +181,7 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
         if (popped) close();
       },
       child: Scaffold(
-        backgroundColor: Obsidian.base,
+        backgroundColor: context.colors.base,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, box) {
@@ -189,7 +189,7 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
               return Column(
                 children: [
                   ColoredBox(
-                    color: Obsidian.surface,
+                    color: context.colors.surface,
                     child: Row(
                       children: [
                         IconButton(
@@ -236,11 +236,15 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
                                   onSelected: (_) => select(agent),
                                 ),
                               ),
-                            Icon(status.icon, size: 17, color: status.color),
+                            Icon(
+                              status.icon,
+                              size: 17,
+                              color: status.color(context),
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               pane.activity,
-                              style: TextStyle(color: status.color),
+                              style: TextStyle(color: status.color(context)),
                             ),
                           ],
                         ),
@@ -259,7 +263,7 @@ class _DemoPageState extends State<DemoPage> with WidgetsBindingObserver {
                       padding: const EdgeInsets.all(10),
                       child: Text(
                         notice!,
-                        style: const TextStyle(color: Obsidian.foam),
+                        style: TextStyle(color: context.colors.live),
                       ),
                     ),
                   if (!short && !running)
@@ -326,13 +330,16 @@ class _DemoBadge extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(6),
-      color: Obsidian.highlightMed,
+      color: context.colors.highlightMed,
     ),
-    child: const Padding(
+    child: Padding(
       padding: EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       child: Text(
         'Demo',
-        style: TextStyle(color: Obsidian.iris, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          color: context.colors.accent,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );
@@ -365,7 +372,7 @@ class _DemoTerminalState extends State<_DemoTerminal> {
     terminal,
     readOnly: true,
     autofocus: false,
-    theme: shepherdTerminal,
+    theme: context.colors.terminal,
     padding: const EdgeInsets.all(12),
     textStyle: const TerminalStyle(fontSize: 14, fontFamily: monoFamily),
   );

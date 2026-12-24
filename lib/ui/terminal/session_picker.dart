@@ -44,8 +44,8 @@ Future<String?> chooseSession(
                   const SizedBox(height: 6),
                   Text(
                     host,
-                    style: const TextStyle(
-                      color: Obsidian.foam,
+                    style: TextStyle(
+                      color: context.colors.live,
                       fontFamily: monoFamily,
                     ),
                   ),
@@ -70,13 +70,13 @@ Future<String?> chooseSession(
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
-                        tileColor: Obsidian.overlay,
+                        tileColor: context.colors.overlay,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        leading: const Icon(
+                        leading: Icon(
                           Icons.terminal_rounded,
-                          color: Obsidian.iris,
+                          color: context.colors.accent,
                         ),
                         title: Text(
                           name,

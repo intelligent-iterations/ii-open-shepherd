@@ -25,7 +25,7 @@ class _TabPicker extends StatefulWidget {
 class _TabPickerState extends State<_TabPicker> {
   late bool agents = widget.startOnAgents;
   late bool flat = widget.flat;
-  bool showAll = false;
+  bool showIdle = false;
   String? workspaceId;
   String? expandedTab;
   final search = TextEditingController();
@@ -64,6 +64,8 @@ class _TabPickerState extends State<_TabPicker> {
     });
   }
 
+  void toggleIdle() => setState(() => showIdle = !showIdle);
+
   void togglePanes(String id) => setState(() {
     expandedTab = expandedTab == id ? null : id;
   });
@@ -89,9 +91,7 @@ class _TabPickerState extends State<_TabPicker> {
         .where((t) => t.workspaceId == workspaceId)
         .firstOrNull;
     final root = !flat && selected == null;
-    final heading = agents
-        ? (showAll ? 'All agents' : 'Active agents')
-        : selected?.workspace ?? (flat ? 'All tabs' : 'Workspaces');
+    final heading = selected?.workspace ?? (flat ? 'All tabs' : 'Workspaces');
     final compact =
         MediaQuery.sizeOf(context).width /
             MediaQuery.textScalerOf(context).scale(1) <
@@ -153,47 +153,35 @@ class _TabPickerState extends State<_TabPicker> {
               if (working) const LinearProgressIndicator(),
               Expanded(
                 child: ListView(
-                  key: ValueKey((agents, flat, workspaceId, showAll)),
+                  key: ValueKey((agents, flat, workspaceId)),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   children: [
-                    Row(
-                      children: [
-                        if (!agents && selected != null)
-                          IconButton(
-                            tooltip: 'Back to workspaces',
-                            onPressed: () => navigate(() => workspaceId = null),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                          ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 14,
+                    if (!agents)
+                      Row(
+                        children: [
+                          if (selected != null)
+                            IconButton(
+                              tooltip: 'Back to workspaces',
+                              onPressed: () =>
+                                  navigate(() => workspaceId = null),
+                              icon: const Icon(Icons.arrow_back_rounded),
                             ),
-                            child: Text(
-                              heading,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ),
-                        if (agents)
-                          Flexible(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () =>
-                                    navigate(() => showAll = !showAll),
-                                child: Text(
-                                  showAll ? 'Active only' : 'Show all',
-                                ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 14,
+                              ),
+                              child: Text(
+                                heading,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
-                          )
-                        else ...[
+                          ),
                           if (compact || selected != null)
                             IconButton(
                               tooltip: switchLabel,
@@ -230,17 +218,18 @@ class _TabPickerState extends State<_TabPicker> {
                               icon: const Icon(Icons.add_rounded),
                             ),
                         ],
-                      ],
-                    ),
+                      ),
                     if (error != null)
                       Text(
                         error!,
-                        style: const TextStyle(color: Obsidian.love),
+                        style: TextStyle(color: context.colors.error),
                       ),
-                    if (agents) _AgentCounts(layout: layout),
                     if (canSearch)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(
+                          top: agents ? 12 : 0,
+                          bottom: 10,
+                        ),
                         child: TextField(
                           controller: search,
                           autocorrect: false,
@@ -272,9 +261,7 @@ class _TabPickerState extends State<_TabPicker> {
                           query.isNotEmpty
                               ? 'No matches'
                               : agents
-                              ? (showAll
-                                    ? 'No agents in this session'
-                                    : 'No active agents')
+                              ? 'No agents in this session'
                               : (root ? 'No workspaces' : 'No tabs'),
                           textAlign: TextAlign.center,
                         ),

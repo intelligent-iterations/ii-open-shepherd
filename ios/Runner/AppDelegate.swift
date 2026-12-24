@@ -14,6 +14,8 @@ import UserNotifications
 
   private let completionWatch = CompletionWatch()
   private var terminalKeyboard: TerminalKeyboard?
+  /// The simulator suite reads this to hand the open picker a test photo.
+  @objc private(set) var photoPicker: PhotoPicker?
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
@@ -27,6 +29,7 @@ import UserNotifications
     completionWatch.bind(registrar.messenger())
     _ = ConnectionVault(messenger: registrar.messenger())
     _ = SSHKeyPicker(registrar: registrar)
+    photoPicker = PhotoPicker(registrar: registrar)
     terminalKeyboard = TerminalKeyboard(messenger: registrar.messenger())
     registrar.register(TerminalPasteFactory(registrar.messenger()), withId: "relay/terminalPaste")
   }

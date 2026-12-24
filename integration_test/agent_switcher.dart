@@ -39,7 +39,7 @@ Future<void> checkAgentSwitcher(WidgetTester t, Terminal term) async {
   expect(find.widgetWithText(ListTile, 'Logs'), findsOneWidget);
   await tap(toggle('Workspaces'));
   await tap(find.byTooltip('Close tab list'));
-  await tap(find.byTooltip('View active agents'));
+  await tap(find.byTooltip('View agents'));
   final agent = find.byKey(ValueKey(pane));
   await tap(
     find.descendant(of: agent, matching: find.byIcon(Icons.subject_rounded)),

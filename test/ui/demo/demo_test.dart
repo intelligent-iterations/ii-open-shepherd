@@ -120,7 +120,7 @@ void main() {
       await t.pumpWidget(const MaterialApp(home: DemoPage()));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'unfinished');
-      await t.tap(find.byTooltip('View active agents'));
+      await t.tap(find.byTooltip('View agents'));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('Receipts')));
       await t.pumpAndSettle();

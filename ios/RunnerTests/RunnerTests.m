@@ -21,6 +21,8 @@
 // Exercise the installed system paste control with an item provider in the simulator.
 // The bridge belongs to the XCTest bundle and is absent from the distributed app.
 @import Flutter;
+@import ImageIO;
+@import PhotosUI;
 @import UIKit;
 @import Security;
 
@@ -80,6 +82,68 @@ static UIView *FindControl(UIView *view, NSString *identifier) {
   return nil;
 }
 
+// A JPEG that a camera stored sideways, with a location and a description.
+static NSData *SidewaysPhoto(void) {
+  UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+  format.scale = 1;
+  UIImage *image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(6, 4) format:format]
+      imageWithActions:^(UIGraphicsImageRendererContext *context) {
+    [UIColor.systemBlueColor setFill];
+    [context fillRect:CGRectMake(0, 0, 6, 4)];
+  }];
+  NSMutableData *data = [NSMutableData data];
+  CGImageDestinationRef destination = CGImageDestinationCreateWithData(
+      (__bridge CFMutableDataRef)data, CFSTR("public.jpeg"), 1, NULL);
+  if (!destination) return nil;
+  NSDictionary *properties = @{
+    (__bridge id)kCGImagePropertyOrientation: @6,
+    (__bridge id)kCGImagePropertyTIFFDictionary:
+        @{(__bridge id)kCGImagePropertyTIFFImageDescription: @"open-shepherd-metadata"},
+    (__bridge id)kCGImagePropertyGPSDictionary: @{
+      (__bridge id)kCGImagePropertyGPSLatitude: @43.6532,
+      (__bridge id)kCGImagePropertyGPSLatitudeRef: @"N",
+      (__bridge id)kCGImagePropertyGPSLongitude: @79.3832,
+      (__bridge id)kCGImagePropertyGPSLongitudeRef: @"W",
+    },
+  };
+  CGImageDestinationAddImage(destination, image.CGImage, (__bridge CFDictionaryRef)properties);
+  BOOL written = CGImageDestinationFinalize(destination);
+  CFRelease(destination);
+  return written ? data : nil;
+}
+
+// Choose a photo in the system picker the app presented. PHPickerResult has no
+// public initializer, and the picker's delegate getter returns a PhotosUI
+// forwarding object, so the app's picker is reached through its app delegate.
+static NSString *PickPhoto(UIWindow *window) {
+  UIViewController *picker = window.rootViewController.presentedViewController;
+  if (![picker isKindOfClass:PHPickerViewController.class]) return @"photo picker is not open";
+  id app = UIApplication.sharedApplication.delegate;
+  id owner = [app respondsToSelector:NSSelectorFromString(@"photoPicker")] ? [app valueForKey:@"photoPicker"] : nil;
+  SEL deliver = NSSelectorFromString(@"deliver:");
+  NSData *jpeg = SidewaysPhoto();
+  NSData *marker = [@"open-shepherd-metadata" dataUsingEncoding:NSUTF8StringEncoding];
+  NSString *failure = nil;
+  if (!jpeg || [jpeg rangeOfData:marker options:0 range:NSMakeRange(0, jpeg.length)].location == NSNotFound) {
+    failure = @"photo fixture lacks metadata";
+  } else if (![owner respondsToSelector:deliver]) {
+    failure = @"photo picker has no delivery";
+  }
+  if (failure) {
+    // Leave no picker over the app for the scenarios that follow.
+    [picker dismissViewControllerAnimated:NO completion:nil];
+    return failure;
+  }
+  NSItemProvider *item = [[NSItemProvider alloc] initWithItem:jpeg typeIdentifier:@"public.jpeg"];
+  [picker dismissViewControllerAnimated:NO completion:^{
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [owner performSelector:deliver withObject:@[item]];
+#pragma clang diagnostic pop
+  }];
+  return @"delivered";
+}
+
 // Apple supplies these phrases after recognition. Only the speech recognizer is simulated.
 @interface RelayTestPhrase : UIDictationPhrase
 @end
@@ -125,13 +189,33 @@ static UIView *FindControl(UIView *view, NSString *identifier) {
           [field insertText:@"\n"]; result(@"returned"); return;
         }
       }
+      if ([call.method isEqualToString:@"pickPhoto"]) {
+        result(PickPhoto(window)); return;
+      }
+      NSItemProvider *item;
+      NSString *delivered = @"delivered";
+      if ([call.method isEqualToString:@"pasteImage"]) {
+        UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+        format.scale = 1;
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(6, 4)
+                                                                                   format:format];
+        NSData *png = [renderer PNGDataWithActions:^(UIGraphicsImageRendererContext *context) {
+          [UIColor.systemRedColor setFill];
+          [context fillRect:CGRectMake(0, 0, 6, 4)];
+        }];
+        item = [[NSItemProvider alloc] initWithItem:png typeIdentifier:@"public.png"];
+        delivered = [NSString stringWithFormat:@"delivered %lu", (unsigned long)png.length];
+      } else {
+        item = [[NSItemProvider alloc] initWithObject:(NSString *)call.arguments];
+      }
       if (@available(iOS 16.0, *)) {
         UIPasteControl *button = (UIPasteControl *)FindControl(window, @"terminalPaste");
         if ([button isKindOfClass:UIPasteControl.class] && button.window && !button.hidden && button.target) {
-          NSItemProvider *item = [[NSItemProvider alloc] initWithObject:(NSString *)call.arguments];
+          NSLog(@"Relay QA paste control natural size %@ in bounds %@",
+                NSStringFromCGSize(button.intrinsicContentSize), NSStringFromCGRect(button.bounds));
           if ([button.target canPasteItemProviders:@[item]]) {
             [button.target pasteItemProviders:@[item]];
-            result(@"delivered");
+            result(delivered);
             return;
           }
         }

@@ -13,18 +13,29 @@ void main() {
   runApp(const RelayApp());
 }
 
-final _theme = buildRelayTheme();
-
-class RelayApp extends StatelessWidget {
+class RelayApp extends StatefulWidget {
   const RelayApp({super.key});
+  @override
+  State<RelayApp> createState() => _RelayAppState();
+}
+
+class _RelayAppState extends State<RelayApp> {
+  ThemeData _theme = buildRelayTheme();
+
+  void selectTheme(ShepherdTheme theme) {
+    if (_theme.extension<ShepherdColors>()?.theme == theme) return;
+    setState(() => _theme = buildRelayTheme(theme));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: _theme.extension<ShepherdColors>()!.systemStyle,
       child: MaterialApp(
         title: 'Open Shepherd',
         debugShowCheckedModeBanner: false,
         theme: _theme,
+        themeAnimationDuration: Duration.zero,
         builder: (context, child) {
           final media = MediaQuery.of(context);
           if (media.viewInsets.isNonNegative) return child!;
@@ -41,7 +52,7 @@ class RelayApp extends StatelessWidget {
             child: child!,
           );
         },
-        home: const ConnectPage(),
+        home: ConnectPage(onThemeChanged: selectTheme),
       ),
     );
   }

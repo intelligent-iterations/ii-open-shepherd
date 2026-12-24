@@ -21,6 +21,8 @@ import 'package:ii_open_shepherd/ui/core/theme.dart';
 import 'package:ii_open_shepherd/ui/herdr/herdr_navigation.dart';
 import 'package:ii_open_shepherd/ui/notifications/alert_button.dart';
 import 'package:ii_open_shepherd/ui/terminal/shell_page.dart';
+import 'package:ii_open_shepherd/ui/terminal/special_keys.dart';
+import 'package:ii_open_shepherd/ui/terminal/terminal_keyboard.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -32,8 +34,10 @@ part 'continuity.dart';
 part 'herdr_interactions.dart';
 part 'local_alerts.dart';
 part 'mobile_controls.dart';
+part 'pane_taps.dart';
 part 'recovery.dart';
 part 'saved_logins.dart';
+part 'special_keys.dart';
 part 'startup.dart';
 
 const endpoint = Endpoint('127.0.0.1', 22991, 'relaysim');
@@ -101,6 +105,41 @@ Future<void> pasteFromSystemControl(WidgetTester t, String text) async {
     if (status == 'delivered') return;
   } while (DateTime.now().isBefore(end));
   fail('Native system paste failed: $status');
+}
+
+/// Pastes a generated PNG through the iOS control and returns its size.
+Future<int> pasteImageFromSystemControl(WidgetTester t) async {
+  await t.ensureVisible(find.byType(UiKitView));
+  const bridge = MethodChannel('relay/tests/paste');
+  final end = DateTime.now().add(const Duration(seconds: 8));
+  String? reply;
+  do {
+    await t.pump(const Duration(milliseconds: 150));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    reply = await bridge.invokeMethod<String>('pasteImage');
+    final size = RegExp(r'^delivered (\d+)$').firstMatch(reply ?? '');
+    if (size != null) return int.parse(size[1]!);
+  } while (DateTime.now().isBefore(end));
+  fail('Native image paste failed: $reply');
+}
+
+/// A fading status message still takes taps meant for the key bar below it.
+bool statusClosed() => find.byType(SnackBar).evaluate().isEmpty;
+
+/// Taps the photo key, then chooses a generated photo in the iOS picker.
+Future<void> pickPhotoFromLibrary(WidgetTester t) async {
+  await t.tap(find.byIcon(Icons.add_photo_alternate_rounded));
+  const bridge = MethodChannel('relay/tests/paste');
+  final end = DateTime.now().add(const Duration(seconds: 8));
+  String? reply;
+  do {
+    await t.pump(const Duration(milliseconds: 150));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    reply = await bridge.invokeMethod<String>('pickPhoto');
+    if (reply == 'delivered') return;
+    // Only an opening picker is worth waiting for.
+  } while (reply == 'photo picker is not open' && DateTime.now().isBefore(end));
+  fail('Photo picker failed: $reply');
 }
 
 Future<void> launchHerdrFromShell(
@@ -188,6 +227,8 @@ void main() {
     continuityTests();
     herdrInteractionTests(binding);
     mobileControlTests();
+    paneTapTests();
+    specialKeyTests();
     startupTests();
     if (const bool.fromEnvironment('SSH_ALERTS_QA')) localAlertTests();
     if (const bool.fromEnvironment('SSH_CLI_QA')) cliOnlyTests();
@@ -195,6 +236,14 @@ void main() {
   }
   if (const bool.fromEnvironment('SSH_CONTROLS_ONLY')) {
     mobileControlTests();
+    return;
+  }
+  if (const bool.fromEnvironment('SSH_TAPS_ONLY')) {
+    paneTapTests();
+    return;
+  }
+  if (const bool.fromEnvironment('SSH_KEYS_ONLY')) {
+    specialKeyTests();
     return;
   }
   if (const bool.fromEnvironment('SSH_REOPEN_QA')) savedLoginRelaunch();
@@ -317,6 +366,46 @@ void main() {
         await t.pumpAndSettle();
         expect(screen(), isNot(contains('echo unwanted')));
       }
+      // A copied image is saved on the host and its path typed at the prompt.
+      term.textInput('ls -ln ');
+      final size = await pasteImageFromSystemControl(t);
+      final saved = RegExp(
+        '^-rw-------@? .* $size .*/open-shepherd/images/[^/ ]+/image\\.png',
+        multiLine: true,
+      );
+      await until(
+        t,
+        () => screen().contains('/image.png'),
+        'pasted image path entered terminal',
+      );
+      term.keyInput(TerminalKey.enter);
+      await until(
+        t,
+        () => saved.hasMatch(screen()),
+        'pasted image saved privately on the server',
+      );
+      await until(t, statusClosed, 'image status closed after paste');
+      // A chosen photo is turned upright and sent without its metadata.
+      term.textInput('f=');
+      await pickPhotoFromLibrary(t);
+      await until(
+        t,
+        () => screen().contains('/image.jpg'),
+        'chosen photo path entered terminal',
+      );
+      term.textInput(
+        '; sips -g pixelWidth -g pixelHeight "\$f"; printf "META-%s\\n" '
+        '"\$(LC_ALL=C grep -c open-shepherd-metadata "\$f")"',
+      );
+      term.keyInput(TerminalKey.enter);
+      await until(
+        t,
+        () =>
+            RegExp(r'pixelWidth: 4\s+pixelHeight: 6').hasMatch(screen()) &&
+            screen().contains('META-0'),
+        'chosen photo saved upright without metadata',
+      );
+      await until(t, statusClosed, 'image status closed after photo');
       term.textInput("printf 'PTY-%s\\n' VERIFIED; stty size");
       await t.tap(find.byIcon(Icons.keyboard_return_rounded));
       await until(
@@ -387,6 +476,8 @@ void main() {
 
   herdrInteractionTests(binding);
   mobileControlTests();
+  paneTapTests();
+  specialKeyTests();
 
   recoveryTests();
   testWidgets(

@@ -44,7 +44,7 @@ Future<bool?> _confirmHost(
   context: context,
   barrierDismissible: false,
   builder: (dialogContext) => AlertDialog(
-    icon: const Icon(Icons.shield_outlined, color: Obsidian.gold, size: 30),
+    icon: Icon(Icons.shield_outlined, color: context.colors.warning, size: 30),
     title: const Text('Trust this host?'),
     content: SingleChildScrollView(
       child: Column(
@@ -57,17 +57,17 @@ Future<bool?> _confirmHost(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Obsidian.base,
+              color: context.colors.base,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Obsidian.highlightMed),
+              border: Border.all(color: context.colors.highlightMed),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   type,
-                  style: const TextStyle(
-                    color: Obsidian.gold,
+                  style: TextStyle(
+                    color: context.colors.warning,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -75,12 +75,12 @@ Future<bool?> _confirmHost(
                 const SizedBox(height: 6),
                 SelectableText(
                   fingerprint,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: monoFamily,
                     fontFamilyFallback: monoFallback,
                     fontSize: 13,
                     height: 1.45,
-                    color: Obsidian.text,
+                    color: context.colors.text,
                   ),
                 ),
               ],
@@ -92,7 +92,7 @@ Future<bool?> _confirmHost(
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(dialogContext, false),
-        style: TextButton.styleFrom(foregroundColor: Obsidian.subtle),
+        style: TextButton.styleFrom(foregroundColor: context.colors.subtle),
         child: const Text('Cancel'),
       ),
       FilledButton(

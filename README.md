@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/open-shepherd-ssh-terminal/id6847090531">Download on the App Store</a> ·
   <a href="https://open-shepherd.web.app/">Website</a> ·
   <a href="https://join.slack.com/t/intelligentit-edj1226/shared_invite/zt-4js1aoysi-o5J8vT6IMdV23p2yQ4VRdA">Join Slack</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -33,7 +34,7 @@ You need a reachable SSH host with Herdr TUI installed. You can connect directly
 2. On your phone, enter an SSH address such as `dev@mac.local` and tap the arrow, or tap **Find nearby** on the same Wi-Fi.
 3. Enter your SSH username and choose a key or password. Tap **Open Herdr**, verify the host fingerprint and pick your session.
 
-[Touch-friendly UI](SUPPORT.md#manage-herdr-on-a-phone) · [Notifications](SUPPORT.md#get-local-herdr-alerts) · [What runs on your server](SUPPORT.md#what-runs-and-where) · [Troubleshooting](SUPPORT.md)
+[Themes](SUPPORT.md#choose-a-theme) · [Touch-friendly UI](SUPPORT.md#manage-herdr-on-a-phone) · [Notifications](SUPPORT.md#get-local-herdr-alerts) · [What runs on your server](SUPPORT.md#what-runs-and-where) · [Troubleshooting](SUPPORT.md)
 
 ## Build from source
 

@@ -1,19 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-/// Routes touch scrolling to the remote pane, which owns Herdr's scrollback.
+/// Routes touch scrolling to the remote pane, which owns Herdr's scrollback,
+/// and reports each tap with its position.
 class HerdrScroll extends StatefulWidget {
   const HerdrScroll({
     super.key,
     required this.onScroll,
     required this.onStart,
     required this.keyboardOpen,
-    required this.dismissKeyboard,
+    required this.onTap,
   });
   final void Function(double pixels, Offset anchor) onScroll;
   final bool keyboardOpen;
-  final VoidCallback dismissKeyboard, onStart;
+  final VoidCallback onStart;
+
+  /// A short touch that did not move, at its global position.
+  final void Function(Offset position) onTap;
   @override
   State<HerdrScroll> createState() => _HerdrScrollState();
 }
@@ -24,6 +30,42 @@ class _HerdrScrollState extends State<HerdrScroll>
   Offset anchor = Offset.zero;
   double last = 0;
   bool coasting = false;
+  // The pointer that may still become a tap. Watched outside the gesture
+  // arena, so xterm keeps its own taps, clicks and selections.
+  ({int pointer, Offset start})? touch;
+  final pressed = <int>{};
+  Timer? holding;
+
+  void touchDown(PointerDownEvent event) {
+    stop();
+    pressed.add(event.pointer);
+    // A second finger makes this a pinch or a scroll, never a tap.
+    touch = pressed.length == 1
+        ? (pointer: event.pointer, start: event.position)
+        : null;
+    // Holding longer makes it a press, which selects text in xterm.
+    holding?.cancel();
+    holding = Timer(kLongPressTimeout, () => touch = null);
+  }
+
+  void touchMove(PointerMoveEvent event) {
+    final current = touch;
+    if (current?.pointer == event.pointer &&
+        (event.position - current!.start).distance > kTouchSlop) {
+      touch = null;
+    }
+  }
+
+  void touchUp(PointerUpEvent event) {
+    pressed.remove(event.pointer);
+    final current = touch;
+    touch = null;
+    holding?.cancel();
+    if (current?.pointer == event.pointer &&
+        (event.position - current!.start).distance <= kTouchSlop) {
+      widget.onTap(event.position);
+    }
+  }
 
   void stop() {
     coasting = false;
@@ -56,6 +98,7 @@ class _HerdrScrollState extends State<HerdrScroll>
 
   @override
   void dispose() {
+    holding?.cancel();
     GestureBinding.instance.pointerRouter.removeGlobalRoute(pointerEvent);
     WidgetsBinding.instance.removeObserver(this);
     coast.dispose();
@@ -65,14 +108,20 @@ class _HerdrScrollState extends State<HerdrScroll>
   @override
   Widget build(BuildContext context) => Listener(
     behavior: HitTestBehavior.translucent,
-    onPointerDown: (_) => stop(),
+    onPointerDown: touchDown,
+    onPointerMove: touchMove,
+    onPointerUp: touchUp,
+    onPointerCancel: (event) {
+      pressed.remove(event.pointer);
+      touch = null;
+    },
     child: GestureDetector(
       excludeFromSemantics: true,
-      // Let taps and selections reach xterm when the software keyboard is closed.
+      // Let taps and selections reach xterm when the software keyboard is
+      // closed. While typing, taps stay here and onTap decides what they do.
       behavior: widget.keyboardOpen
           ? HitTestBehavior.opaque
           : HitTestBehavior.translucent,
-      onTap: widget.keyboardOpen ? widget.dismissKeyboard : null,
       onVerticalDragStart: (d) {
         widget.onStart();
         anchor = d.globalPosition;
