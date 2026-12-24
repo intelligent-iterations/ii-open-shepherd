@@ -11,6 +11,7 @@ import 'package:xterm/xterm.dart';
 import '../../data/notifications/herdr_alerts.dart';
 import '../../data/notifications/notification_links.dart';
 import '../../data/ssh/connection_failure.dart';
+import '../../data/ssh/image_upload.dart';
 import '../../data/ssh/session_heartbeat.dart';
 import '../../data/ssh/shell_connection.dart';
 import '../../data/ssh/terminal_text.dart';
@@ -18,11 +19,16 @@ import '../../domain/endpoint.dart';
 import '../../domain/tailnet_host.dart';
 import '../../domain/terminal_alert_source.dart';
 import '../core/paste_button.dart';
+import '../core/photo_library.dart';
 import '../core/theme.dart';
 import '../herdr/herdr_navigation.dart';
 import '../notifications/alert_button.dart';
 import 'herdr_scroll.dart';
 import 'session_picker.dart';
+import 'special_keys.dart';
+import 'special_keys_controller.dart';
+import 'terminal_input_hit.dart';
+import 'terminal_keyboard.dart';
 import 'terminal_mouse.dart';
 import 'terminal_viewport.dart';
 
@@ -33,7 +39,6 @@ part 'shell_input.dart';
 part 'shell_links.dart';
 part 'shell_storage.dart';
 part 'shell_view.dart';
-part 'terminal_keyboard.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({
@@ -79,7 +84,6 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
     mouseHandler: const TerminalMouse(),
   );
   final view = GlobalKey<TerminalViewState>();
-  final alertKey = GlobalKey();
   final navigationKey = GlobalKey<HerdrNavigationState>();
   static const keyboard = MethodChannel('relay/terminalKeyboard');
   bool get nativeKeyboard => defaultTargetPlatform == TargetPlatform.iOS;
@@ -134,6 +138,8 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   double scrollRemainder = 0;
   bool keyboardOpenAtTouchDown = false;
   bool hasHeader = false;
+  final keys = SpecialKeysController();
+  void keysChanged() => setState(() {});
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -162,6 +168,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
   }
 
   bool live = false, ctrl = false, wasConnected = false, failed = false;
+  bool sendingImages = false;
   String status = 'Connecting\u2026';
   String? trustError;
   String? verifiedPin;
@@ -187,6 +194,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
       savedSession = saved.last;
     }
     NotificationLinks.pending.addListener(linkChanged);
+    keys.addListener(keysChanged);
     final target = NotificationLinks.pending.value;
     if (widget.herdr &&
         target != null &&
@@ -443,6 +451,7 @@ class _ShellPageState extends State<ShellPage> with WidgetsBindingObserver {
     heartbeat?.pause();
     connection?.close();
     viewport.dispose();
+    keys.dispose();
     focus.dispose();
     super.dispose();
   }

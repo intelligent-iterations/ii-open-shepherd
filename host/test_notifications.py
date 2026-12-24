@@ -92,6 +92,24 @@ class MobileNavigation(unittest.TestCase):
         self.assertEqual([a["paneId"] for a in tab["agents"]], ["w1:p4", "w1:p3"])
         self.assertNotIn("hidden", str(tab))
 
+    def test_agents_carry_herdr_order_counters_but_never_terminal_titles(self):
+        state = {"focused_tab_id":"w1:t1", "workspaces":[{"workspace_id":"w1", "number":1}],
+                 "layouts":[{"tab_id":"w1:t1", "focused_pane_id":"w1:p1"}],
+                 "tabs":[{"tab_id":"w1:t1", "workspace_id":"w1", "number":1}],
+                 "panes":[{"tab_id":"w1:t1", "pane_id":"w1:p1", "agent":"claude", "agent_status":"done",
+                           "terminal_title_stripped":"private topic"},
+                          {"tab_id":"w1:t1", "pane_id":"w1:p2", "agent":"codex", "agent_status":"idle"},
+                          {"tab_id":"w1:t1", "pane_id":"w1:p3", "agent":"codex", "agent_status":"working"}],
+                 "agents":[{"pane_id":"w1:p1", "state_change_seq":41, "completion_seq":41,
+                            "terminal_title":"private topic"},
+                           {"pane_id":"w1:p2", "state_change_seq":9}]}
+        agents = {a["paneId"]: a for a in relay.mobile_tabs(state)["tabs"][0]["agents"]}
+        self.assertEqual({p: (a["changed"], a["finished"]) for p, a in agents.items()},
+                         {"w1:p1": (41, 41), "w1:p2": (9, None), "w1:p3": (None, None)})
+        self.assertNotIn("private topic", str(agents))
+        del state["agents"]
+        self.assertEqual(relay.mobile_tabs(state)["tabs"][0]["agents"][0]["finished"], None)
+
     def test_notification_follows_the_pane_to_its_current_tab(self):
         focused = {"pane":{"pane_id":"w2:p9","tab_id":"w2:t7","focused":True}}
         with patch.object(relay,"detect",return_value="work"), \

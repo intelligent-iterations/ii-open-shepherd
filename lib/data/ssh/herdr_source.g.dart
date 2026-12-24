@@ -69,7 +69,7 @@ def mobile_tabs(state, generation=None):
             if area.get("width", 0) > 0 and rect.get("width", 0) > 0:
                 center = rect.get("x", 0) - area.get("x", 0) + rect["width"] / 2
                 positions[cell["pane_id"]] = round(center / area["width"], 4)
-    agents, children = {}, {}
+    agents, children, order = {}, {}, {a.get("pane_id"): a for a in state.get("agents") or []}
     for pane in state["panes"]:
         name = pane.get("display_agent") or pane.get("agent")
         status = pane.get("agent_status") or "unknown"
@@ -82,7 +82,8 @@ def mobile_tabs(state, generation=None):
             continue
         agents.setdefault(pane.get("tab_id"), []).append({
             "name": (name or "Agent")[:40], "state": status, "paneId": pid,
-            "focused": pane.get("focused", False),
+            "focused": pane.get("focused", False), "changed": order.get(pid, {}).get("state_change_seq"),
+            "finished": order.get(pid, {}).get("completion_seq"),
         })
     tabs = []
     for tab in state["tabs"]:
@@ -375,7 +376,7 @@ def subscribe(path, panes):
 
 
 def watch(db, terminal, session, previews=None):
-    """Status mode never requests agent history, completion data or transcripts."""
+    """Status mode reads only the session snapshot, never agent history, replies or transcripts."""
     status_only = previews is None
     config = {} if status_only else json.loads(sys.stdin.buffer.readline(65536))
     path = session_socket(session)

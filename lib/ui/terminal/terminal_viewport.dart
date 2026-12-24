@@ -62,7 +62,7 @@ class TerminalViewportState extends State<TerminalViewport> {
         thumbVisibility: wide,
         thickness: 4,
         radius: const Radius.circular(3),
-        thumbColor: Obsidian.iris,
+        thumbColor: context.colors.accent,
         notificationPredicate: (n) =>
             n.depth == 0 && n.metrics.axis == Axis.horizontal,
         child: SingleChildScrollView(

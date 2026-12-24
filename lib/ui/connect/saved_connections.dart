@@ -164,7 +164,10 @@ extension _SavedConnections on _ConnectPageState {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Forget', style: TextStyle(color: Obsidian.love)),
+            child: Text(
+              'Forget',
+              style: TextStyle(color: context.colors.error),
+            ),
           ),
         ],
       ),
@@ -228,7 +231,7 @@ extension _SavedConnections on _ConnectPageState {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: Obsidian.surface,
+              color: context.colors.surface,
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
@@ -237,7 +240,7 @@ extension _SavedConnections on _ConnectPageState {
                   login.usesKey
                       ? Icons.key_rounded
                       : Icons.lock_outline_rounded,
-                  color: Obsidian.iris,
+                  color: context.colors.accent,
                   size: 22,
                 ),
                 title: Text(
@@ -252,14 +255,14 @@ extension _SavedConnections on _ConnectPageState {
                             true
                       ? 'Choose a Herdr session'
                       : 'Tap to reconnect',
-                  style: const TextStyle(color: Obsidian.foam),
+                  style: TextStyle(color: context.colors.live),
                 ),
                 onTap: busy ? null : () => reconnect(login),
                 trailing: IconButton(
                   tooltip: 'Forget ${login.label}',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
-                    color: Obsidian.subtle,
+                    color: context.colors.subtle,
                     size: 21,
                   ),
                   onPressed: busy ? null : () => forget(login),

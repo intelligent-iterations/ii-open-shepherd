@@ -80,9 +80,19 @@ class DemoTarget {
 }
 
 class DemoPane {
-  DemoPane(this.agent);
+  DemoPane(this.agent, {int Function()? tick}) : _tick = tick ?? _counter();
   final DemoAgent agent;
   String state = 'blocked';
+
+  /// Session-wide order of status changes and finished turns, as Herdr reports.
+  final int Function() _tick;
+  int changed = 0;
+  int? finished;
+  static int Function() _counter() {
+    var value = 0;
+    return () => ++value;
+  }
+
   String draft = '';
   DemoTarget? pending;
   DateTime? due;
@@ -104,6 +114,8 @@ class DemoPane {
     _line('\n> $safe', 36);
     _line('\$ ${reply.command}', 90);
     state = 'working';
+    changed = _tick();
+    finished = null;
     due = deadline;
     return pending = DemoTarget(agent, reply);
   }
@@ -114,6 +126,7 @@ class DemoPane {
     pending = null;
     due = null;
     state = 'done';
+    finished = changed = _tick();
   }
 }
 
@@ -145,7 +158,10 @@ class DemoSession {
     }
   }
 
-  final panes = {for (final a in DemoAgent.values) a: DemoPane(a)};
+  var _order = 0;
+  late final panes = {
+    for (final a in DemoAgent.values) a: DemoPane(a, tick: () => ++_order),
+  };
   final focused = <String, DemoAgent>{};
   DemoAgent agent = DemoAgent.cart;
   DemoPane get current => panes[agent]!;
@@ -191,6 +207,8 @@ class DemoSession {
                 'name': other.name,
                 'paneId': other.pane,
                 'state': panes[other]!.state,
+                'changed': panes[other]!.changed,
+                'finished': panes[other]!.finished,
               },
           ],
           'panes': [

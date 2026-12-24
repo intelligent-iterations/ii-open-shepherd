@@ -44,7 +44,7 @@ extension _PickerRows on _TabPickerState {
     return ListTile(
       key: ValueKey(first.workspaceId),
       selected: selected,
-      selectedTileColor: Obsidian.overlay,
+      selectedTileColor: context.colors.overlay,
       contentPadding: const EdgeInsets.only(left: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       leading: Icon(
@@ -98,7 +98,7 @@ extension _PickerRows on _TabPickerState {
         ListTile(
           contentPadding: const EdgeInsets.only(left: 10),
           selected: current,
-          selectedTileColor: Obsidian.overlay,
+          selectedTileColor: context.colors.overlay,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -107,7 +107,7 @@ extension _PickerRows on _TabPickerState {
           subtitle: _Detail(
             stacked: flat,
             status: tab.activity,
-            color: tab.color,
+            color: tab.color(context),
             location: [if (flat) tab.workspace, tab.location].join(' · '),
           ),
           trailing: enabled
@@ -122,8 +122,8 @@ extension _PickerRows on _TabPickerState {
                         icon: Badge.count(
                           isLabelVisible: tab.panes.length > 1,
                           count: tab.panes.length,
-                          backgroundColor: Obsidian.highlightHigh,
-                          textColor: Obsidian.text,
+                          backgroundColor: context.colors.highlightHigh,
+                          textColor: context.colors.text,
                           child: Icon(
                             expanded
                                 ? Icons.expand_less
@@ -162,91 +162,22 @@ extension _PickerRows on _TabPickerState {
       ],
     );
   }
-
-  List<Widget> agentRows() {
-    final entries = widget.layout.agents;
-    return [
-      for (final state in HerdrAgent.priority)
-        for (final row in entries)
-          if (row.agent.state == state && (showAll || row.agent.isActive))
-            ?agentRow(row.tab, row.agent),
-    ];
-  }
-
-  Widget? agentRow(HerdrTab tab, HerdrAgent agent) {
-    // The agent list is sorted by status. Its indices are not pane indices.
-    final pane = tab.panes.where((p) => p.id == agent.paneId).firstOrNull;
-    final title = pane != null && pane.label != agent.name
-        ? '${agent.name} · ${pane.label}'
-        : agent.name;
-    final location = [
-      tab.workspace,
-      tab.label,
-      if (pane != null && tab.panes.length > 1)
-        'Pane ${tab.panes.indexOf(pane) + 1}',
-    ].join(' · ');
-    if (!'$title $location ${agent.activity}'.toLowerCase().contains(query)) {
-      return null;
-    }
-    return ListTile(
-      key: pane == null ? null : ValueKey(pane.id),
-      contentPadding: const EdgeInsets.only(left: 10),
-      leading: _StatusIcon(agent),
-      title: _RowTitle(title),
-      subtitle: _Detail(
-        stacked: true,
-        status: agent.activity,
-        color: agent.color,
-        location: location,
-      ),
-      trailing: enabled && pane != null
-          ? IconButton(
-              tooltip: 'Review output · ${pane.label}',
-              onPressed: working ? null : () => review(pane.id, title),
-              icon: const Icon(Icons.subject_rounded),
-            )
-          : const Icon(Icons.chevron_right_rounded),
-      onTap: working
-          ? null
-          : () {
-              if (widget.onSelectPane != null && pane != null) {
-                widget.onSelectPane!(pane.id);
-                Navigator.pop(context);
-              } else if (enabled && pane != null) {
-                focusPane(pane);
-              } else {
-                Navigator.pop(context, tab.id);
-              }
-            },
-    );
-  }
-}
-
-class _StatusIcon extends StatelessWidget {
-  const _StatusIcon(this.agent);
-  final HerdrAgent agent;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(10),
-      color: agent.color.withValues(alpha: .12),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(7),
-      child: Icon(agent.icon, size: 21, color: agent.color),
-    ),
-  );
 }
 
 class _RowTitle extends StatelessWidget {
-  const _RowTitle(this.text);
+  const _RowTitle(this.text, {this.quiet = false});
   final String text;
+
+  /// Settled rows step back so running and unseen work stands out.
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+    style: TextStyle(
+      fontSize: 17,
+      fontWeight: quiet ? FontWeight.w400 : FontWeight.w600,
+    ),
     maxLines: 2,
     overflow: TextOverflow.ellipsis,
   );
@@ -275,41 +206,12 @@ class _Detail extends StatelessWidget {
         location,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Obsidian.subtle),
+        style: TextStyle(color: context.colors.subtle),
       ),
     ];
     return stacked
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: labels)
         : Wrap(spacing: 8, children: labels);
-  }
-}
-
-class _AgentCounts extends StatelessWidget {
-  const _AgentCounts({required this.layout});
-  final HerdrTabs layout;
-
-  @override
-  Widget build(BuildContext context) {
-    final counts = <String, int>{};
-    for (final row in layout.agents) {
-      counts.update(row.agent.state, (n) => n + 1, ifAbsent: () => 1);
-    }
-    if (counts.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
-      child: Wrap(
-        spacing: 14,
-        runSpacing: 6,
-        children: [
-          for (final state in HerdrAgent.priority)
-            if (counts[state] case final n?)
-              Text(
-                '$n ${HerdrAgent('', state).activity}',
-                style: TextStyle(color: HerdrAgent('', state).color),
-              ),
-        ],
-      ),
-    );
   }
 }
 
@@ -342,7 +244,9 @@ class _PaneRow extends StatelessWidget {
                           ? Icons.radio_button_checked_rounded
                           : Icons.subdirectory_arrow_right,
                       size: 18,
-                      color: current ? Obsidian.foam : Obsidian.subtle,
+                      color: current
+                          ? context.colors.live
+                          : context.colors.subtle,
                     ),
                     const SizedBox(width: 10),
                     Flexible(
@@ -358,7 +262,7 @@ class _PaneRow extends StatelessWidget {
                         child: Icon(
                           state.icon,
                           semanticLabel: state.activity,
-                          color: state.color,
+                          color: state.color(context),
                           size: 16,
                         ),
                       ),

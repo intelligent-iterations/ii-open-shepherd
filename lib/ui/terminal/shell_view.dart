@@ -9,7 +9,15 @@ extension _ShellView on _ShellPageState {
     final media = MediaQuery.of(context);
     // Landscape phones have little vertical room once the keyboard is up.
     final short = media.size.height < 500;
-    final keyboardVisible = media.viewInsets.bottom > 0;
+    final inset = media.viewInsets.bottom;
+    final keyboardVisible = inset > 0;
+    if (keys.observe(inset, landscape: media.size.width > media.size.height)) {
+      // Another control opened the system keyboard over the special keys.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) keys.handOff();
+      });
+    }
+    final specialKeys = live && keys.shown;
     final phase = this.phase;
     final fontSize = media.size.shortestSide >= 600
         ? 15.0
@@ -19,7 +27,9 @@ extension _ShellView on _ShellPageState {
 
     final session = herdrSession;
     final active = connection;
-    final compactTabs = short && keyboardVisible;
+    // The special keys take the keyboard's place, so the header stays compact.
+    final typing = keyboardVisible || specialKeys;
+    final compactTabs = short && typing;
     final source = live && session != null && active != null
         ? HerdrAlerts(
             active,
@@ -32,7 +42,6 @@ extension _ShellView on _ShellPageState {
     final alerts = source == null
         ? null
         : AlertButton(
-            key: alertKey,
             source: source,
             prefs: prefs,
             defaultMode: AlertMode.preview,
@@ -45,7 +54,7 @@ extension _ShellView on _ShellPageState {
             session: session,
             statuses: active.supportsHerdr ? source!.statuses : null,
             beforeBrowse: () {
-              if (keyboardVisible) toggleKeyboard(true);
+              if (keyboardVisible || keys.open) toggleKeyboard(true);
             },
             onLayout: (layout) {
               if (mounted &&
@@ -86,47 +95,60 @@ extension _ShellView on _ShellPageState {
           )
         : null;
 
+    final hideBar = navigation != null && compactTabs;
+    final toolbarHeight = short || typing ? 44.0 : 56.0;
     return Scaffold(
-      backgroundColor: Obsidian.base,
-      appBar: navigation != null && compactTabs
-          ? null
-          : AppBar(
-              toolbarHeight: short || keyboardVisible ? 44 : 56,
-              titleSpacing: 0,
-              shape: const Border(
-                bottom: BorderSide(color: Obsidian.highlightMed),
-              ),
-              leading: IconButton(
-                onPressed: back,
-                tooltip: 'Close session',
-                icon: const Icon(Icons.close_rounded),
-              ),
-              backgroundColor: Obsidian.surface,
-              foregroundColor: Obsidian.text,
-              title:
-                  navigation ??
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: keyboardVisible ? () => toggleKeyboard(true) : null,
-                    child: MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1.3,
-                      child: _SessionTitle(
-                        name: selectedSession == null
-                            ? '${ep.user}@${ep.host}'
-                            : '$selectedSession · ${ep.host}',
-                        phase: phase,
-                        status: choosingSession ? "Choose a session" : status,
-                        compact: short || keyboardVisible,
-                      ),
-                    ),
-                  ),
-              actions: [?alerts, const SizedBox(width: 4)],
+      backgroundColor: context.colors.base,
+      // Keep the bell and its subscription under the same semantics parent
+      // when landscape moves the tab picker into the keyboard row.
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(hideBar ? 0 : toolbarHeight),
+        child: Offstage(
+          offstage: hideBar,
+          child: AppBar(
+            toolbarHeight: toolbarHeight,
+            titleSpacing: 0,
+            shape: Border(
+              bottom: BorderSide(color: context.colors.highlightMed),
             ),
+            leading: IconButton(
+              onPressed: back,
+              tooltip: 'Close session',
+              icon: const Icon(Icons.close_rounded),
+            ),
+            backgroundColor: context.colors.surface,
+            foregroundColor: context.colors.text,
+            title: hideBar
+                ? null
+                : navigation ??
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: keyboardVisible || keys.open
+                            ? () => toggleKeyboard(true)
+                            : null,
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.3,
+                          child: _SessionTitle(
+                            name: selectedSession == null
+                                ? '${ep.user}@${ep.host}'
+                                : '$selectedSession · ${ep.host}',
+                            phase: phase,
+                            status: choosingSession
+                                ? "Choose a session"
+                                : status,
+                            compact: short || typing,
+                          ),
+                        ),
+                      ),
+            actions: [?alerts, const SizedBox(width: 4)],
+          ),
+        ),
+      ),
+      // The special keys run under the home indicator, as the keyboard does.
       body: SafeArea(
+        bottom: !specialKeys,
         child: Column(
           children: [
-            // Keep the same subscription alive when landscape hides the app bar.
-            if (compactTabs && alerts != null) Offstage(child: alerts),
             Expanded(
               child: ValueListenableBuilder<HerdrTab?>(
                 valueListenable: viewport,
@@ -153,9 +175,9 @@ extension _ShellView on _ShellPageState {
                             if (keyboardOpenAtTouchDown) toggleKeyboard(true);
                           },
                           readOnly: !live,
-                          theme: shepherdTerminal,
+                          theme: context.colors.terminal,
                           cursorType: TerminalCursorType.underline,
-                          keyboardAppearance: Brightness.dark,
+                          keyboardAppearance: context.colors.brightness,
                           padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                           textScaler: media.textScaler.clamp(
                             maxScaleFactor: 1.5,
@@ -184,7 +206,8 @@ extension _ShellView on _ShellPageState {
                         child: HerdrScroll(
                           key: ValueKey((connection, herdrSession)),
                           keyboardOpen: keyboardVisible,
-                          dismissKeyboard: () => toggleKeyboard(true),
+                          onTap: (position) =>
+                              tapTerminal(position, keyboardVisible),
                           onStart: () => scrollRemainder = 0,
                           onScroll: scrollHerdr,
                         ),
@@ -236,17 +259,21 @@ extension _ShellView on _ShellPageState {
             if (live)
               MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.4,
-                child: _KeyBar(
+                child: KeyBar(
                   navigation: compactTabs ? navigation : null,
                   height: short ? 46 : 54,
                   ctrl: ctrl,
                   keyboardVisible: keyboardVisible,
+                  specialKeys: keys.open,
                   onPaste: paste,
+                  onImages: pasteImages,
+                  onPickImages: () => pickImages(keyboardVisible),
                   onCtrl: toggleControl,
                   onKey: (key) {
                     resetKeyboard();
                     terminal.keyInput(key);
                   },
+                  onSpecialKeys: () => toggleSpecialKeys(keyboardVisible),
                   onToggleKeyboard: () => toggleKeyboard(keyboardVisible),
                 ),
               )
@@ -256,6 +283,24 @@ extension _ShellView on _ShellPageState {
                 failed: failed,
                 onBack: back,
                 onReconnect: connection == null ? start : null,
+              ),
+            if (specialKeys)
+              SizedBox(
+                height: keys.room(media.size, inset),
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.topCenter,
+                    minHeight: keys.keyboardHeight(media.size),
+                    maxHeight: keys.keyboardHeight(media.size),
+                    child: SpecialKeysPanel(
+                      bottomPadding: media.viewPadding.bottom,
+                      onKey: (key) {
+                        resetKeyboard();
+                        sendSpecialKey(terminal, key);
+                      },
+                    ),
+                  ),
+                ),
               ),
           ],
         ),

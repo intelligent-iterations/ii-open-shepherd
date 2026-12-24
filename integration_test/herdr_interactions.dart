@@ -335,6 +335,9 @@ void herdrInteractionTests(IntegrationTestWidgetsFlutterBinding binding) {
         () => term.viewWidth > 64 && term.buffer.getText().contains('switch'),
         'wide iPhone keeps the Herdr mobile switcher',
       );
+      final bell = find.byType(AlertButton, skipOffstage: false);
+      final alertState = t.state(bell);
+      final toolbar = t.element(find.byType(AppBar));
       await t.tap(find.byIcon(Icons.keyboard_rounded));
       await until(
         t,
@@ -344,6 +347,12 @@ void herdrInteractionTests(IntegrationTestWidgetsFlutterBinding binding) {
         'landscape keyboard leaves room for the chat',
       );
       expect(term.viewHeight, greaterThan(2));
+      expect(find.byType(AlertButton), findsNothing);
+      expect(
+        t.element(find.byType(AppBar, skipOffstage: false)),
+        same(toolbar),
+      );
+      expect(t.state(bell), same(alertState));
       expect(find.byTooltip('Browse Herdr tabs'), findsOneWidget);
       await t.tap(find.byTooltip('Browse Herdr tabs'));
       await until(
@@ -357,6 +366,12 @@ void herdrInteractionTests(IntegrationTestWidgetsFlutterBinding binding) {
       if (find.byIcon(Icons.keyboard_hide_rounded).evaluate().isNotEmpty) {
         await t.tap(find.byIcon(Icons.keyboard_hide_rounded));
       }
+      await until(
+        t,
+        () => find.byType(AlertButton).evaluate().isNotEmpty,
+        'alert bell returns when the keyboard closes',
+      );
+      expect(t.state(bell), same(alertState));
     } finally {
       await SystemChrome.setPreferredOrientations([
         DeviceOrientation.portraitUp,

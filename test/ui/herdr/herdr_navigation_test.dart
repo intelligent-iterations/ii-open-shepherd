@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ii_open_shepherd/ui/herdr/herdr_navigation.dart';
 
+Finder section(String title, int count) => find.descendant(
+  of: find.byKey(ValueKey('agents:$title')),
+  matching: find.text('$count'),
+);
+
 void main() {
   testWidgets(
     'live counts and split agents update without closing the picker',
@@ -44,21 +49,22 @@ void main() {
       );
       feed.add(snapshot('working'));
       await t.pumpAndSettle();
-      await t.tap(find.byTooltip('View active agents'));
+      await t.tap(find.byTooltip('View agents'));
       await t.pumpAndSettle();
-      expect(find.text('1 Working'), findsOneWidget);
-      expect(find.text('Review'), findsNothing);
-      await t.tap(find.text('Show all'));
+      expect(section('Working', 1), findsOneWidget);
+      expect(section('Idle', 1), findsOneWidget);
+      expect(find.text('Work · Review'), findsNothing);
+      expect(find.text('Show all'), findsNothing);
+      await t.tap(find.byKey(const ValueKey('agents:Idle')));
       await t.pumpAndSettle();
-      expect(find.text('Review'), findsOneWidget);
-      expect(find.text('Idle'), findsOneWidget);
+      expect(find.text('Work · Review'), findsOneWidget);
       feed.add(snapshot('blocked'));
       await t.pumpAndSettle();
-      expect(find.text('Builder'), findsOneWidget);
-      expect(find.text('Blocked'), findsOneWidget);
-      expect(find.text('1 Blocked'), findsOneWidget);
-      expect(find.text('1 Working'), findsNothing);
-      expect(find.text('1 Idle'), findsOneWidget);
+      expect(find.text('Work · Builder'), findsOneWidget);
+      expect(section('Needs input', 1), findsOneWidget);
+      expect(find.byKey(const ValueKey('agents:Working')), findsNothing);
+      expect(section('Idle', 1), findsOneWidget);
+      expect(find.text('Work · Review'), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     },
   );

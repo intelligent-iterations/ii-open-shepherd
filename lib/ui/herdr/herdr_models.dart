@@ -13,10 +13,33 @@ class HerdrPane {
 }
 
 class HerdrAgent {
-  const HerdrAgent(this.name, this.state, {this.paneId});
+  const HerdrAgent(
+    this.name,
+    this.state, {
+    this.paneId,
+    this.changed,
+    this.finished,
+  });
+  HerdrAgent.parse(Map data)
+    : this(
+        data['name'],
+        data['state'],
+        paneId: data['paneId'],
+        changed: data['changed'] as int?,
+        finished: data['finished'] as int?,
+      );
   final String? paneId;
+
+  /// Herdr's session-wide counters: the last status change and, while the
+  /// agent rests after completed work, that completion. Older hosts omit both.
+  final int? changed, finished;
   static const priority = ['blocked', 'working', 'done', 'idle', 'unknown'];
   bool get isActive => state == 'working' || state == 'blocked';
+
+  /// Done means finished and not yet viewed. Idle after a completed turn is
+  /// finished and viewed. Idle without one never finished work here.
+  bool get isFinished =>
+      state == 'done' || (state == 'idle' && finished != null);
   final String name, state;
 
   String get activity => switch (state) {
@@ -26,11 +49,11 @@ class HerdrAgent {
     'done' => 'Done',
     _ => 'Unknown',
   };
-  Color get color => switch (state) {
-    'working' => Obsidian.foam,
-    'blocked' => Obsidian.gold,
-    'done' => Obsidian.iris,
-    _ => Obsidian.subtle,
+  Color color(BuildContext context) => switch (state) {
+    'working' => context.colors.live,
+    'blocked' => context.colors.warning,
+    'done' => context.colors.success,
+    _ => context.colors.subtle,
   };
   IconData get icon => switch (state) {
     'working' => Icons.bolt_rounded,
@@ -54,8 +77,7 @@ class HerdrTab {
       _agent = data['agent'],
       agents = [
         if (data['agents'] case final List list)
-          for (final a in list)
-            HerdrAgent(a['name'], a['state'], paneId: a['paneId'])
+          for (final a in list) HerdrAgent.parse(a as Map)
         else if ((data['agent'] as String).isNotEmpty)
           HerdrAgent(data['agent'], data['state']),
       ],
@@ -89,7 +111,7 @@ class HerdrTab {
 
   String get activity =>
       state == 'unknown' && agents.isEmpty ? 'Shell' : rollup.activity;
-  Color get color => rollup.color;
+  Color color(BuildContext context) => rollup.color(context);
   String get location => [
     'Tab $number',
     if (folder.isNotEmpty && label != folder) folder,
@@ -110,10 +132,40 @@ class HerdrTabs {
   }
   late final String? active, generation;
   late final List<HerdrTab> tabs;
-  late final agents = [
+  late final List<HerdrAgentRow> agents = [
     for (final tab in tabs)
       for (final agent in tab.agents) (tab: tab, agent: agent),
   ];
   late final activeAgents = agents.where((row) => row.agent.isActive).length;
   HerdrTab? get current => tabs.where((tab) => tab.id == active).firstOrNull;
+
+  /// The Agents list in reading order. Agents that need input or are working
+  /// keep their tab order, so rows hold still while you read. Finished and
+  /// idle agents come newest first.
+  late final List<({String title, List<HerdrAgentRow> rows})> sections = [
+    for (final (title, rows) in [
+      ('Needs input', agents.where((r) => r.agent.state == 'blocked')),
+      ('Working', agents.where((r) => r.agent.state == 'working')),
+      ('Recently finished', _newest(agents.where((r) => r.agent.isFinished))),
+      (
+        'Idle',
+        _newest(agents.where((r) => !r.agent.isActive && !r.agent.isFinished)),
+      ),
+    ])
+      if (rows.isNotEmpty) (title: title, rows: rows.toList()),
+  ];
+
+  static Iterable<HerdrAgentRow> _newest(Iterable<HerdrAgentRow> rows) {
+    int recency(HerdrAgentRow row) =>
+        row.agent.finished ?? row.agent.changed ?? -1;
+    // List.sort is not stable. Break ties by tab order.
+    final ranked = rows.indexed.toList()
+      ..sort((a, b) {
+        final order = recency(b.$2).compareTo(recency(a.$2));
+        return order != 0 ? order : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, row) in ranked) row];
+  }
 }
+
+typedef HerdrAgentRow = ({HerdrTab tab, HerdrAgent agent});

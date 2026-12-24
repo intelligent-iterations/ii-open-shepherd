@@ -4,7 +4,7 @@ issue_tracker: https://github.com/intelligent-iterations/ii-open-shepherd/issues
 description: "Open Shepherd. Independent mobile client for Herdr TUI over SSH."
 publish_to: 'none'
 license: MIT
-version: 1.0.0+17
+version: 1.2.0+19
 
 environment:
   sdk: ^3.11.0

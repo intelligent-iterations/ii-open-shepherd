@@ -1,32 +1,49 @@
-part of 'shell_page.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:xterm/xterm.dart';
+
+import '../core/paste_button.dart';
+import '../core/theme.dart';
+import 'special_keys.dart';
 
 /// Touch keys for what the iOS keyboard lacks: Esc, Tab, Ctrl, arrows and a
-/// dedicated Return, plus a keyboard show/hide toggle.
-class _KeyBar extends StatelessWidget {
-  const _KeyBar({
+/// dedicated Return, then the special keys and keyboard toggles.
+class KeyBar extends StatelessWidget {
+  const KeyBar({
+    super.key,
     required this.height,
     this.navigation,
     required this.ctrl,
     required this.keyboardVisible,
+    required this.specialKeys,
     required this.onCtrl,
     required this.onPaste,
+    required this.onImages,
+    required this.onPickImages,
     required this.onKey,
+    required this.onSpecialKeys,
     required this.onToggleKeyboard,
   });
   final double height;
   final Widget? navigation;
   final bool ctrl, keyboardVisible;
-  final VoidCallback onCtrl, onToggleKeyboard;
+
+  /// Whether the special keys sit where the system keyboard would.
+  final bool specialKeys;
+  final VoidCallback onCtrl, onPickImages, onSpecialKeys, onToggleKeyboard;
   final ValueChanged<String?> onPaste;
+  final ValueChanged<List<PastedImage>> onImages;
   final void Function(TerminalKey key) onKey;
 
   @override
   Widget build(BuildContext context) {
     const labelStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Obsidian.surface,
-        border: Border(top: BorderSide(color: Obsidian.highlightMed)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.colors.highlightMed)),
       ),
       child: SizedBox(
         height: height,
@@ -36,19 +53,19 @@ class _KeyBar extends StatelessWidget {
             Expanded(
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
                 children: [
-                  _KeyCap(
+                  KeyCap(
                     semanticLabel: 'Escape',
                     onPressed: () => onKey(TerminalKey.escape),
                     child: const Text('Esc', style: labelStyle),
                   ),
-                  _KeyCap(
+                  KeyCap(
                     semanticLabel: 'Tab',
                     onPressed: () => onKey(TerminalKey.tab),
                     child: const Text('Tab', style: labelStyle),
                   ),
-                  _KeyCap(
+                  KeyCap(
                     semanticLabel: 'Control',
                     toggled: ctrl,
                     onPressed: onCtrl,
@@ -77,7 +94,7 @@ class _KeyBar extends StatelessWidget {
                       TerminalKey.arrowRight,
                     ),
                   ])
-                    _KeyCap(
+                    KeyCap(
                       semanticLabel: label,
                       repeat: true,
                       onPressed: () => onKey(key),
@@ -89,22 +106,42 @@ class _KeyBar extends StatelessWidget {
             Container(
               width: 1,
               margin: const EdgeInsets.symmetric(vertical: 12),
-              color: Obsidian.highlightMed,
+              color: context.colors.highlightMed,
             ),
-            const SizedBox(width: 3),
-            PasteButton(onText: onPaste),
-            _KeyCap(
+            KeyCap(
+              semanticLabel: 'Insert image',
+              onPressed: onPickImages,
+              child: const Icon(Icons.add_photo_alternate_rounded, size: 22),
+            ),
+            // An icon keeps Ctrl in view on a standard-width phone.
+            PasteButton(onText: onPaste, onImages: onImages, compact: true),
+            KeyCap(
               semanticLabel: 'Return',
               primary: true,
-              minWidth: 58,
+              minWidth: 50,
               onPressed: () => onKey(TerminalKey.enter),
               child: const Icon(Icons.keyboard_return_rounded, size: 22),
             ),
-            _KeyCap(
+            KeyCap(
+              semanticLabel: 'Special keys',
+              toggled: specialKeys,
+              quiet: !specialKeys,
+              minWidth: 34,
+              padding: 6,
+              onPressed: onSpecialKeys,
+              child: SpecialKeysIcon(
+                cutout: specialKeys
+                    ? context.colors.accent
+                    : context.colors.surface,
+              ),
+            ),
+            KeyCap(
               semanticLabel: keyboardVisible
                   ? 'Hide keyboard'
                   : 'Show keyboard',
               quiet: true,
+              minWidth: 34,
+              padding: 6,
               onPressed: onToggleKeyboard,
               child: Icon(
                 keyboardVisible
@@ -113,7 +150,6 @@ class _KeyBar extends StatelessWidget {
                 size: 22,
               ),
             ),
-            const SizedBox(width: 5),
           ],
         ),
       ),
@@ -121,8 +157,9 @@ class _KeyBar extends StatelessWidget {
   }
 }
 
-class _KeyCap extends StatefulWidget {
-  const _KeyCap({
+class KeyCap extends StatefulWidget {
+  const KeyCap({
+    super.key,
     required this.semanticLabel,
     required this.onPressed,
     required this.child,
@@ -130,7 +167,8 @@ class _KeyCap extends StatefulWidget {
     this.primary = false,
     this.quiet = false,
     this.repeat = false,
-    this.minWidth = 46,
+    this.minWidth = 42,
+    this.padding = 8,
   });
   final String semanticLabel;
   final VoidCallback onPressed;
@@ -144,11 +182,14 @@ class _KeyCap extends StatefulWidget {
   final bool repeat;
   final double minWidth;
 
+  /// Space on each side of the label inside the cap.
+  final double padding;
+
   @override
-  State<_KeyCap> createState() => _KeyCapState();
+  State<KeyCap> createState() => _KeyCapState();
 }
 
-class _KeyCapState extends State<_KeyCap> {
+class _KeyCapState extends State<KeyCap> {
   Timer? repeater;
 
   void press() {
@@ -184,21 +225,21 @@ class _KeyCapState extends State<_KeyCap> {
     final on = widget.toggled == true;
     final held = repeater != null;
     final background = on
-        ? Obsidian.iris
+        ? context.colors.accent
         : widget.primary
-        ? Obsidian.iris.withValues(alpha: 0.18)
+        ? context.colors.accent.withValues(alpha: 0.18)
         : widget.quiet
         ? Colors.transparent
         : held
-        ? Obsidian.highlightMed
-        : Obsidian.overlay;
+        ? context.colors.highlightMed
+        : context.colors.overlay;
     final foreground = on
-        ? Obsidian.base
+        ? context.colors.base
         : widget.primary
-        ? Obsidian.iris
+        ? context.colors.accent
         : widget.quiet
-        ? Obsidian.subtle
-        : Obsidian.text;
+        ? context.colors.subtle
+        : context.colors.text;
 
     Widget cap = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
@@ -211,7 +252,7 @@ class _KeyCapState extends State<_KeyCap> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: widget.minWidth),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: EdgeInsets.symmetric(horizontal: widget.padding),
               child: Center(
                 widthFactor: 1,
                 child: IconTheme.merge(

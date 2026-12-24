@@ -58,6 +58,7 @@ extension _ConnectionForm on _ConnectPageState {
             hintText: 'user@mac.local',
             suffixIcon: IconButton.filled(
               tooltip: 'Continue',
+              style: IconButton.styleFrom(foregroundColor: context.colors.base),
               onPressed: busy || prefs == null
                   ? null
                   : () => pasteAddress(address.text),
@@ -120,16 +121,38 @@ extension _ConnectionForm on _ConnectPageState {
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(
+              leading: Icon(
                 Icons.play_circle_outline_rounded,
-                color: Obsidian.iris,
+                color: context.colors.accent,
               ),
               title: const Text('Try demo session'),
               subtitle: const Text('Offline · No server or sign-in needed'),
               trailing: const Icon(Icons.chevron_right, size: 18),
               onTap: busy ? null : openDemo,
             ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.palette_outlined,
+                color: context.colors.accent,
+              ),
+              title: const Text('Theme'),
+              subtitle: Text(context.colors.theme.label),
+              trailing: const Icon(Icons.chevron_right, size: 18),
+              onTap: busy || prefs == null
+                  ? null
+                  : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => ThemePage(
+                          preferences: prefs!,
+                          onChanged: widget.onThemeChanged,
+                        ),
+                      ),
+                    ),
+            ),
             SwitchListTile.adaptive(
+              activeTrackColor: context.colors.accent,
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: const Text('Mobile UI'),
@@ -141,6 +164,7 @@ extension _ConnectionForm on _ConnectPageState {
             ),
             if (mobileUI(selected))
               SwitchListTile.adaptive(
+                activeTrackColor: context.colors.accent,
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Open Herdr at startup'),
@@ -154,6 +178,7 @@ extension _ConnectionForm on _ConnectPageState {
               ),
             if (mobileUI(selected))
               SwitchListTile.adaptive(
+                activeTrackColor: context.colors.accent,
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Show my Tailscale devices'),
@@ -196,7 +221,9 @@ extension _ConnectionForm on _ConnectPageState {
           onPressed: busy ? null : toggleAdvanced,
           icon: Icon(advanced ? Icons.close : Icons.tune_rounded, size: 16),
           style: TextButton.styleFrom(
-            foregroundColor: advanced ? Obsidian.iris : Obsidian.subtle,
+            foregroundColor: advanced
+                ? context.colors.accent
+                : context.colors.subtle,
             textStyle: Theme.of(context).textTheme.labelMedium,
             minimumSize: const Size(48, 44),
             padding: const EdgeInsets.symmetric(horizontal: 6),

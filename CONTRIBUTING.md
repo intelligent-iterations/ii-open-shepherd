@@ -68,6 +68,10 @@ The switcher run can include local alerts with `SSH_ALERTS_QA`. Add `SSH_CLI_QA`
 
 For the focused controls test, set `SSH_CONTROLS_ONLY` to true. It creates a dedicated named Herdr session on the disposable SSH fixture. The test manages workspaces, tabs and panes, verifies remote terminal resize, pans the viewport, reads output and closes only test-created items. Never target a personal session.
 
+Set `SSH_TAPS_ONLY` to true for the focused tap test. It splits a dedicated Herdr session into two panes and draws a generic framed input. A tap on a pane must focus it, a tap on the input must also open the keyboard, and while typing only a tap on an input may move the focus.
+
+Set `SSH_KEYS_ONLY` to true for the focused special keys test. In a plain shell, the special keys must take the keyboard's place and give it back without moving the key bar, and their keys must edit and recall a command.
+
 ## Editing the Herdr helper
 
 Edit `host/relay_herdr.py` and run `python3 tool/generate_herdr.py`. Commit the generated Dart file alongside the helper. This embeds the remote command as a string in the signed iOS application. Open Shepherd sends it over authenticated SSH when Herdr is configured or detected in the foreground. The Flutter test decodes the command and compares it byte for byte with the Python source.

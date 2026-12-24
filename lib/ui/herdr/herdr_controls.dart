@@ -51,7 +51,7 @@ extension _HerdrControls on _TabPickerState {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      backgroundColor: Obsidian.surface,
+      backgroundColor: context.colors.surface,
       showDragHandle: true,
       builder: (menu) {
         Widget option(
@@ -60,9 +60,9 @@ extension _HerdrControls on _TabPickerState {
           IconData icon, {
           bool danger = false,
         }) {
-          final color = danger ? Obsidian.love : Obsidian.text;
+          final color = danger ? context.colors.error : context.colors.text;
           return ListTile(
-            leading: Icon(icon, color: danger ? color : Obsidian.iris),
+            leading: Icon(icon, color: danger ? color : context.colors.accent),
             title: Text(title, style: TextStyle(color: color)),
             onTap: () => Navigator.pop(menu, action),
           );
@@ -148,9 +148,9 @@ extension _HerdrControls on _TabPickerState {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text(
+              child: Text(
                 'Close',
-                style: TextStyle(color: Obsidian.love),
+                style: TextStyle(color: context.colors.error),
               ),
             ),
           ],
@@ -216,7 +216,7 @@ extension _HerdrControls on _TabPickerState {
       useSafeArea: true,
       isScrollControlled: true,
       requestFocus: false,
-      backgroundColor: Obsidian.base,
+      backgroundColor: context.colors.base,
       builder: (_) => _PaneReader(
         label: label,
         pane: pane,

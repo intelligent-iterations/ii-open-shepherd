@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -9,6 +10,7 @@ import '../../domain/endpoint.dart';
 import '../../domain/tailnet_host.dart';
 import 'connection_failure.dart';
 import 'herdr_source.g.dart';
+import 'image_upload.dart';
 import 'session_catalog.dart';
 
 part 'herdr_direct.dart';
@@ -299,6 +301,49 @@ class ShellConnection {
       'panes': panes,
       'keys': {},
     });
+  }
+
+  /// Saves a pasted image on the SSH host and returns its absolute path.
+  Future<String> uploadImage(Uint8List bytes, String type) async {
+    final client = _client;
+    if (client == null) throw const ConnectionFailure('Disconnected');
+    if (bytes.isEmpty || bytes.length > ImageUpload.maxBytes) {
+      throw const ConnectionFailure('Images must be smaller than 20 MB.');
+    }
+    final channel = await client
+        .execute(ImageUpload.command(type))
+        .timeout(const Duration(seconds: 10));
+    try {
+      unawaited(channel.stderr.drain<void>().catchError((Object _) {}));
+      final output = <int>[];
+      final reading = channel.stdout.forEach((chunk) {
+        if (output.length + chunk.length > 4096) throw const FormatException();
+        output.addAll(chunk);
+      });
+      // Errors surface when awaited below, not as uncaught zone errors.
+      unawaited(reading.catchError((Object _) {}));
+      channel.write(bytes);
+      // The host replies only after end of input, so the read below waits.
+      unawaited(channel.stdin.close().catchError((Object _) {}));
+      // Allow a slow phone uplink about 64 KB/s for a large photo.
+      await reading.timeout(Duration(seconds: 30 + bytes.length ~/ 65536));
+      await channel.done.timeout(const Duration(seconds: 5));
+      if (channel.exitCode == 3) {
+        throw const ConnectionFailure('Images must be smaller than 20 MB.');
+      }
+      if (channel.exitCode != 0) {
+        throw const ConnectionFailure(
+          'Could not save the image on the server.',
+        );
+      }
+      return ImageUpload.path(output, type);
+    } on FormatException {
+      throw const ConnectionFailure('Could not save the image on the server.');
+    } on TimeoutException {
+      throw const ConnectionFailure('Sending the image timed out.');
+    } finally {
+      channel.close();
+    }
   }
 
   Future<void> checkAlive() async {

@@ -8,6 +8,14 @@ Choose **Advanced > Try demo session** at the bottom right of the connection scr
 
 For a local alert, tap **Notify me** while the agent is free, allow notifications and go to your Home Screen. Tap the reply to reopen its pane. Delivery time depends on your device settings. Tap **X** to exit and reset the demo.
 
+## Choose a theme
+
+Open **Advanced > Theme** on the connection screen. Tap a theme to preview it and apply it immediately. Use the back arrow when you are done. Open Shepherd remembers your choice on this device.
+
+Rosé Pine is the default. You can choose any of the 17 [Herdr TUI palettes](https://github.com/herdrdev/herdr/blob/fc0f99a5c54e40e60270c4f91c20ebaef03bb924/src/config/theme.rs) or select **Terminal** for the original Open Shepherd colors. The app adjusts some colors to keep small text readable.
+
+Your choice applies to the app, the offline demo and the terminal's default and ANSI colors. It leaves the server's configuration alone. Remote programs can still specify their own colors.
+
 ## Connection options
 
 Tap **Advanced** at the bottom right to change **Mobile UI**, **Open Herdr at startup** or **Show my Tailscale devices**. Mobile UI starts on. Startup and Tailscale are opt-in. For local Wi-Fi discovery, tap **Find nearby** below **SSH address**.
@@ -44,7 +52,7 @@ Nearby search lists computers advertising SSH over Bonjour on the same network. 
 
 Once the shell opens, Open Shepherd can save the password or the private key and its passphrase. Tap the saved login to reconnect. Signing in with new credentials replaces the saved login for that server, port and username only after the new shell opens. A failed login leaves your previous credentials intact. Tap the trash button and confirm **Forget** to remove a login. Skipping a save leaves any existing login unchanged.
 
-The keyboard button opens the keyboard. Tap the terminal to dismiss it, drag to scroll and use **Paste** with the keyboard open or closed. Open Shepherd asks before sending multiline text or control characters.
+The keyboard button opens the keyboard. Tap the terminal to dismiss it, drag to scroll and use the paste button with the keyboard open or closed. Open Shepherd asks before sending multiline text or control characters.
 
 ## Manage Herdr on a phone
 
@@ -65,6 +73,16 @@ Use the menu beside a workspace, tab or pane to rename, focus or close it. The w
 On a phone, only side-by-side panes get a wider terminal. Stacked panes stay at screen width, including while typing. Swipe sideways across the terminal to pan. The subtitle shows the pane receiving input. Panning leaves focus where it was. Tap a pane in the picker to bring it into view and send input there. Zooming or returning to a single pane restores a screen-width terminal. The keyboard bar and controls stay in place.
 
 Choose **Review output** for the active pane or open it from another pane's menu. Scroll, filter and select text in the reader without focusing that pane or sending scroll events to the shell. The reader requests up to 300 recent unwrapped lines over SSH. **Load more history** requests up to 1,500 lines. Responses are limited to the last 100,000 characters. Tap refresh to take a new snapshot. The reader keeps text in memory while open and writes no history file. Live terminal scrolling still goes to Herdr.
+
+## Send an image
+
+Tap the photo button beside the paste button on the terminal keyboard bar and choose up to four photos or screenshots. Or copy an image in another app and tap the paste button. Open Shepherd saves each image on your server and pastes its file path into the focused pane. Codex and Claude Code attach an image from its path, so the agent receives the picture with your next message. A shell pane just shows the path.
+
+The photo button opens the system photo picker. Open Shepherd needs no photo library permission and receives only the photos you choose.
+
+Up to four images are sent at a time. PNG, GIF and WebP files up to 10 MB are sent unchanged, so screenshots stay sharp. Photos, such as JPEG and HEIC, and larger files are converted to JPEG with the longest side at most 2,048 pixels. The conversion turns photos upright and removes location and camera details. The connection form's **Paste** accepts text only.
+
+The server needs a writable home with `/bin/sh`, `mktemp`, `head` and `find`. Python and the helper are not required. See [What runs and where](#what-runs-and-where) for the folder used.
 
 ## Get local Herdr alerts
 
@@ -89,4 +107,5 @@ For automatic detection use a Linux or macOS SSH server with a PTY, concurrent S
 - **Completion only** skips transcript access. **Include reply previews** permits the plugin to read the tail of a matching local Codex or Claude transcript and, for Codex, look up the session in its local index. Only fresh final replies qualify. The preview is capped at 500 characters and may appear on the lock screen. The helper waits up to 12 seconds for a late reply from the same conversation and turn. If it cannot find one, tap the session alert to open the pane. The host needs the corresponding Herdr agent integration to report the session ID. Without Python, alerts use completion counters only.
 - **Phone storage** includes the last endpoint and username, trusted fingerprints, preferences, last Herdr session, per-session counters, reply ID hashes and destinations for up to 64 recent alerts. Each notification carries a random lookup ID. Its destination stays on the phone and records the verified account, session, socket generation and pane ID. Alert settings are scoped to the host, port, username, verified key and session. Open Shepherd encrypts login records and connection settings in separate local files excluded from backup. The random encryption key stays in the device-only iOS Keychain or Android Keystore. The original key file stays where you selected it. It does not save a transcript or preview text in preferences. iOS may retain delivered notifications in Notification Center.
 - **Host storage with the optional helper** is a per-user terminal registry at `~/.local/share/relay-terminal/terminals.sqlite` with terminal IDs, TTYs, process IDs and creation times. Entries older than seven days are pruned on a subsequent plugin login. A pre-existing `~/.config/herdr/relay-phone.toml` is used if present. The optional [profile generator](host/phone_config.py) needs `tomlkit` and runs only when invoked manually with source and destination paths.
+- **Images you paste or choose** are sent over a separate channel of the authenticated SSH connection to `~/.cache/open-shepherd/images/` (or `$XDG_CACHE_HOME/open-shepherd/images/`). Each image gets its own folder that only your account can read. Folders older than a day are deleted the next time you send an image. The app pastes only the file path into the terminal.
 - **Show my Tailscale devices** is a separate opt-in. It reads the host's existing Tailscale status and SSH known hosts over SSH. Only matching online peers are listed and cached for that account. Each new host still requires fingerprint verification. Open Shepherd can be used entirely on a local network without Tailscale.

@@ -1,10 +1,10 @@
 part of 'shell_page.dart';
 
-Color _phaseColor(_Phase phase) => switch (phase) {
-  _Phase.connecting => Obsidian.gold,
-  _Phase.live => Obsidian.foam,
-  _Phase.ended => Obsidian.subtle,
-  _Phase.failed => Obsidian.love,
+Color _phaseColor(BuildContext context, _Phase phase) => switch (phase) {
+  _Phase.connecting => context.colors.warning,
+  _Phase.live => context.colors.live,
+  _Phase.ended => context.colors.subtle,
+  _Phase.failed => context.colors.error,
 };
 
 class _SessionTitle extends StatelessWidget {
@@ -21,7 +21,7 @@ class _SessionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _phaseColor(phase);
+    final color = _phaseColor(context, phase);
     final label = switch (phase) {
       _Phase.connecting => status,
       _Phase.live => 'Connected',
@@ -44,12 +44,12 @@ class _SessionTitle extends StatelessWidget {
       name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: monoFamily,
         fontFamilyFallback: monoFallback,
         fontSize: 15,
         fontWeight: FontWeight.w600,
-        color: Obsidian.text,
+        color: context.colors.text,
       ),
     );
     // VoiceOver announces every status change, including full error text.
@@ -70,7 +70,7 @@ class _SessionTitle extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: phase == _Phase.failed ? color : Obsidian.subtle,
+                color: phase == _Phase.failed ? color : context.colors.subtle,
               ),
             ),
           ),
@@ -115,7 +115,7 @@ class _PreSessionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final connecting = phase == _Phase.connecting;
     return ColoredBox(
-      color: Obsidian.base,
+      color: context.colors.base,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -125,11 +125,11 @@ class _PreSessionView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (connecting)
-                  const SizedBox.square(
+                  SizedBox.square(
                     dimension: 30,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: Obsidian.iris,
+                      color: context.colors.accent,
                     ),
                   )
                 else
@@ -138,14 +138,14 @@ class _PreSessionView extends StatelessWidget {
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: Obsidian.love.withValues(alpha: 0.12),
+                        color: context.colors.error.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         hostKeyIssue
                             ? Icons.gpp_maybe_outlined
                             : Icons.link_off_rounded,
-                        color: Obsidian.love,
+                        color: context.colors.error,
                         size: 28,
                       ),
                     ),
@@ -158,18 +158,18 @@ class _PreSessionView extends StatelessWidget {
                     fontSize: connecting ? 17 : 16,
                     fontWeight: connecting ? FontWeight.w600 : FontWeight.w500,
                     height: 1.4,
-                    color: Obsidian.text,
+                    color: context.colors.text,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   address,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: monoFamily,
                     fontFamilyFallback: monoFallback,
                     fontSize: 13,
-                    color: Obsidian.subtle,
+                    color: context.colors.subtle,
                   ),
                 ),
                 if (!connecting) ...[
@@ -207,9 +207,9 @@ class _EndedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Obsidian.surface,
-        border: Border(top: BorderSide(color: Obsidian.highlightMed)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.colors.highlightMed)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
@@ -218,16 +218,16 @@ class _EndedBar extends StatelessWidget {
             Icon(
               failed ? Icons.error_outline_rounded : Icons.link_off_rounded,
               size: 20,
-              color: failed ? Obsidian.love : Obsidian.subtle,
+              color: failed ? context.colors.error : context.colors.subtle,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 status,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   height: 1.35,
-                  color: Obsidian.text,
+                  color: context.colors.text,
                 ),
               ),
             ),
